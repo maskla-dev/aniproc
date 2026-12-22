@@ -1,365 +1,332 @@
 # Aniproc for Obsidian
 
-An Obsidian plugin that renders `aniproc` fenced code blocks as readable,
-scrollable code in reading view. If you want illustrate with `aniproc`
+An Obsidian plugin for illustrating ideas in your notes with **`aniproc`**—a tiny, plain-English language for drawing shapes and describing step-by-step animations.
 
-# Procedural Animations Language: `aniproc`
+> [!NOTE]
+> In Reading View, the plugin currently renders ```` ```aniproc ```` fenced code blocks as clean, scrollable blocks while the procedural animation parser and renderer are in active development.
 
-`aniproc` is a tiny language to describe animatios and shapes using procedural routines with natural language instead scripting code like JavaScript, Go or Lua. The motivation of constructing `aniproc` is to give simplicity and declarative vibes to bring to none technical users a way to embed demostrative animations in their documents.
+---
 
-## Syntax and language features
-This is a declarative language and shape oriented, many features prioritize natural language readability.
+## Why `aniproc`?
 
-### Shapes
+Most animation tools ask you to either learn complex timeline software or write programming code in JavaScript, Go, or Lua. **`aniproc`** takes a different approach: you describe shapes and how they move using everyday English sentences right inside your Markdown notes.
 
-Just need to know that in `aniproc` exists the following shapes:
+If you can write a checklist, you can read and write `aniproc`.
 
-- square
-- circle
-- triangle
-- oval
+### Quick Look
 
-When you want add a shape to the view just need to declare `Shape` keyword folled by the name/identifier of the shape and then `is` followed by the type shape. For example:
+Inside any Obsidian note, wrap your instructions in an `aniproc` code block:
 
-```anyproc
-shape my_shape1 is Square
-shape myShape2 is Circle
+````markdown
+```aniproc
+shape sun is circle with background #ffcc00 color, position 100 vertical and 120 horizontal
+sun contains "Hello!"
+move sun 40 right in 2 seconds with ease-out
 ```
+````
 
->[!TIP] Every line must contain one instruction per line, this allows readability to the code
+---
 
-### Shape Properties
+## Table of Contents
 
-Every shape have at least the following visual properties:
-- border
-    - color
-    - weight
-- text
-    - color
-    - weight
-    - format
-- background
-    - color
-- position
-    - vertical
-    - horizontal
-- orientation
-- size (readonly)
-    - width (readonly)
-    - height (readonly)
+- [The `aniproc` Language Guide](#the-aniproc-language-guide)
+  - [1. The Golden Rule: One Step Per Line](#1-the-golden-rule-one-step-per-line)
+  - [2. Drawing Shapes](#2-drawing-shapes)
+  - [3. Styling, Placing & Labeling Shapes](#3-styling-placing--labeling-shapes)
+  - [4. Animating Your Shapes](#4-animating-your-shapes)
+  - [5. Timing: Step-by-Step vs. All at Once](#5-timing-step-by-step-vs-all-at-once)
+  - [6. Saving Numbers, Text & Random Values](#6-saving-numbers-text--random-values)
+  - [7. Making Decisions & Repeating Steps](#7-making-decisions--repeating-steps)
+  - [8. Grouping Shapes & Reusable Actions](#8-grouping-shapes--reusable-actions)
+- [Technical Language Reference (`docs/`)](#technical-language-reference)
+- [Plugin Development](#plugin-development)
 
->[!WARNING] `readonly` properties
-> This properties are only for read and cannot be modified outside the `move` instruction, use specific shape properties to define shape sizes. See [Shape specifications](#shape-specifications) to know more.
+---
 
+## The `aniproc` Language Guide
 
-When you add a shape, you can specify in the same line, add `with` keyword to allow this capability:
+This guide walks through how `aniproc` works in plain language. Whenever you want exact property tables, edge-case rules, or the full list of reserved words, follow the links to the **[Language Reference](docs/README.md)**.
+
+### 1. The Golden Rule: One Step Per Line
+
+Every line in `aniproc` holds **one instruction**. There are no semicolons or curly brackets—keeping one clear action on each line makes your animation read like a storyboard. Use a `#` to leave yourself a note; `aniproc` ignores comments.
 
 ```aniproc
-shape myCustomizedShape is Square with border #ff22ff color
+# A simple card that slides over
+shape box is square
+box contains "Step 1"
+move box 30 right
 ```
 
-Also, properties definition is allowed in another line, just reference the shape identificator followed with `have` keyword:
+---
+
+### 2. Drawing Shapes
+
+`aniproc` comes with four built-in shapes:
+
+- **`square`**
+- **`circle`**
+- **`triangle`**
+- **`oval`**
+
+To place a shape on the canvas, write `shape`, give it a name you will recognize later, and write `is` followed by the kind of shape:
 
 ```aniproc
-shape myCustomizedShape is Circle
-myCustomizedShape have border #0f02ff color
+shape my_shape1 is square
+shape myShape2 is circle
 ```
 
-Declaring many properties in the same line requires the use of the `,` character and bundled properties (like `color`, `weight` and `format` from `text`) requires the `and` keyword.
+> [!TIP]
+> Names may use letters, numbers, and underscores, and cannot start with a number (for example `blue_card2`, `_temp`). Avoid lowercase built-in words like `is`, `move`, `shape`, or `square` as names. `aniproc` is case-sensitive: shape kinds are always written in lowercase (`square`, not `Square`).
+
+---
+
+### 3. Styling, Placing & Labeling Shapes
+
+Every shape automatically starts with sensible default styling so it appears right away. When you want to customize how a shape looks or where it sits, you can configure:
+
+- **`border`** (`color` and `weight`)
+- **`background`** (`color`)
+- **`text`** (`color`, `weight`, and `format` such as `bold`, `italics`, `underline`, or `normal`)
+- **`position`** (`vertical` and `horizontal`, or `center`)
+- **`orientation`** (rotation angle in `deg` or `rad`)
+- **Shape dimensions** (such as `length` for a `square` or `radius` for a `circle`)
+
+*(Each shape also tracks its overall `size`—`width` and `height`—automatically as a read-only measurement you can check later.)*
+
+#### Styling right away (`with`) or later (`have`)
+
+Add `with` on the same line when creating a shape, or use `have` on a later line to update it:
 
 ```aniproc
-shape myCustomizedShape1 is Circle with border #0343da color and 2 weight, background #234211 color, position 200 vertical and 10 horizontal
-shape myCustomizedShape2 is Square
-myCustomizedShape2 have border #2ec111 color, position 200 vertical and 100 horizontal
+shape badge is square with border #ff22ff color
+
+shape dot is circle
+dot have border #0f02ff color
 ```
 
->[!IMPORTANT] Default properties
-> Every properties contain a default value. If is not declared, behind the scenes the propety contain a value and displays as is. If you don't want to display with that property, declare `none` followed by the property to erase it, e.g. `myShape have none border`. See [Property specifications](#property-specifications) for more details.
->>[!CAUTION] `none` for `position` property
->> By definition, erasing position does not display the shape (exists but is not displayed), for `vertical` or `horizontal` sets the value to 0.
->>[!INFO] `text` content
->> If you want add text inside a shape use `contains` keyword, e.g. `myCustomShape contains "Text inside"`.
-
-### Property changes with animation
-
-When you have your desired shape you can provide instructions to properties change, available instructions are:
-
-- `move`: changes position 
-- `resize`: changes size
-- `rotate`: changes orientation
-- `recolor`: changes color
+When setting several details at once:
+- Use **`and`** to bundle settings that belong to the same group (like border `color` **and** `weight`).
+- Use a **comma (`,`)** to separate different property groups (like `border`, `background`, and `position`).
 
 ```aniproc
-shape a_circle is Circle
+shape heroCircle is circle with border #0343da color and 2 weight, background #234211 color, position 200 vertical and 10 horizontal
+```
+
+#### Adding text inside a shape (`contains`)
+
+Use `contains` with quoted text to put a caption inside any shape:
+
+```aniproc
+heroCircle contains "Start Here"
+```
+
+#### Removing a default style (`none`)
+
+If you want to turn off a default visual style—such as removing a border completely—use `none`:
+
+```aniproc
+heroCircle have none border
+```
+
+> [!CAUTION]
+> Using `none position` hides the shape from view (it still exists in your script, just off-display), while applying `none` to only `vertical` or `horizontal` resets that coordinate to `0`.
+
+📖 *Full property & geometry tables: [Chapter 3 — Shapes & Properties](docs/03-shapes-and-properties.md)*
+
+---
+
+### 4. Animating Your Shapes
+
+While `with` and `have` change a shape **instantly**, four animation instructions transition a shape **smoothly over time**:
+
+- **`move`** — glides a shape `up`, `down`, `left`, or `right`
+- **`resize`** — grows or shrinks a shape's dimensions
+- **`rotate`** — spins a shape `left` or `right` by degrees (`deg`) or radians (`rad`)
+- **`recolor`** — blends a shape to a new color
+
+```aniproc
+shape a_circle is circle
 move a_circle 20 up and 10 left
 move a_circle 20 down
 ```
 
-Time specification and curve change is allowed, you can select from the following transition curve types:
-- linear
-- ease-out
-- ease-in
-- ease-in-out
-- ease
+#### Controlling speed and feel (`in` and `with`)
 
-An example of change control:
-```aniproc
-move myCustomShape 20 left and 10 right in 10 seconds with ease-out
-rotate myCustomShape 10deg left in 10 miliseconds with ease
-```
+You can specify how long an animation takes (`miliseconds`, `seconds`, or `minutes`) and pick a **transition curve** so the motion feels natural:
 
->[!NOTE] Differences between `have`/`with` and `move`/`resize`/`rotate`/`recolor`
->First ones change the property instantly while second ones allows time and transition curve control, also properties change instructions wraps only a set of properties and `have`/`with` can contain all properties in one line.
-
->[!TIP] Split instructions if you want different transtion curve, for example
->```aniproc
->move myCustomShape 20 left with ease-in
->move myCustomShape 10 right with ease-out
->```
-
->[!TIP] Animate property copy
->Use `to` keyword if you want that a shape meet the same property of another. Concat with offset to indicate if you want add a deviation, e.g. `move square1 to square2 with 10 up offset and ease-out`
-
-### Numerics and Strings
-A second type of identifiable element is the numerics and strings, you can define this values to reuse or change through the process of animation
+- `linear` — steady, even speed
+- `ease` — gentle start and gentle stop
+- `ease-in` — starts slowly, then speeds up
+- `ease-out` — starts briskly, then glides softly to a stop
+- `ease-in-out` — smooth start, faster middle, soft landing
 
 ```aniproc
-number customNumber is 10
-string salute is "Hello"
-
-shape myshape is Rectanble with position $customNumber vertical
+move a_circle 40 right in 2 seconds with ease-out
+rotate a_circle 45deg left in 500 miliseconds with ease
 ```
 
-### Control flow
-The procedural way starts with control flow statements, you can use the following instructions:
-- `when`: contional
-- `while`: loops
+> [!TIP]
+> If you want two movements to use *different* motion curves, write them on two separate lines:
+> ```aniproc
+> move a_circle 20 left with ease-in
+> move a_circle 10 right with ease-out
+> ```
 
-This requires a logical condition that need to meet to enter or keeping in a statement block:
-```aniproc
-number customNumber is 10
-shape myshape is Rectanble with position $customNumber vertical
+#### Gliding to match another shape (`to` and `offset`)
 
-when position vertical from myShape is ${customNumber} then 
-    move mySecondShape 10 left 
-else 
-    move myFirstShape 10 up
-```
-
->[!WARNING] Use identation to track block scopes
-
-Loops operate with the same logic, block execution keeps working until logical condition is not met
+Instead of guessing pixel numbers, tell one shape to match another shape's position using `to`. Add `offset` if you want it to park right next to the target rather than directly on top of it:
 
 ```aniproc
-number customNumber is 10
-shape myshape is Rectanble with position $customNumber vertical
-
-while position vertical is greater or equals than ${customNumber}
-    move mySecondShape 10 left
+move square1 to square2 with 10 up offset and ease-out
 ```
 
->[!TIP] Concatenate logical operations
->Use `and`, `or`to concatenate a series of logical checks.
+📖 *Detailed timing & transition specs: [Chapter 4 — Animations & Transitions](docs/04-animations.md)*
 
->[!INFO] `not` usage
->`not` comes after an `is`, e.g. `while position vertical is greater or equals`
+---
 
-### Activities
-Reusable operations or code blocks are allowed, just use `activity` keyword and declare variable identifiers in the scope of the activity as parameters
+### 5. Timing: Step-by-Step vs. All at Once
+
+By default, `aniproc` plays animations **one after another**—each line finishes before the next line begins.
+
+When you want an animation to start **without making the next line wait**, put **`async`** in front of it:
 
 ```aniproc
-activity moveSquares with square1, square2
-    move $square1 to $square2 with ease-out
-
-number customNumber is 10
-shape myshapeOutside is Rectanble with position $customNumber vertical
-shape myShape1 is Rectanble with position center
-do moveSquares with myShapeOutsed, myShape1
+shape spinner is square
+async move spinner 60 right in 2 seconds
+async rotate spinner 180deg right in 2 seconds
 ```
 
-### Collections
+Here, `spinner` glides right and rotates **at the exact same time**.
 
-You can group a set of shapes, strings or numerics to iterate a bunch of operations:
+> [!IMPORTANT]
+> `aniproc` prevents a shape from fighting with itself: if you run two `async move` steps on the *same* shape, the second `move` politely waits in line until the first `move` finishes. Different properties (like `move` + `rotate`) always run together in parallel.
+
+📖 *Concurrency & queuing rules: [Chapter 7 — Execution Model & Concurrency](docs/07-execution-model.md)*
+
+---
+
+### 6. Saving Numbers, Text & Random Values
+
+If you use the same number or label in several places, save it under a name with `number` or `string`, then plug it in anywhere using `$name` (or `${name}`):
 
 ```aniproc
-set shapesCollection of square1, square2, square3, square4
+number startSpot is 10
+string greeting is "Hello"
 
-while shape in shapesCollection
-    move $shape to myShape with ease
+shape card is square with position $startSpot vertical
+card contains $greeting
 ```
 
->[!tip] use the same items type to avoid property access or incmpatibility errors
+*(Wrap text in double quotes `"..."` or single quotes `'...'`, and put `\` before a quote if you need one inside the text.)*
 
-### Secuence rule
+Need a surprise value? Pick a random number within a closed range—both the `from` and `to` numbers are included:
 
-`aniproc` execute animations sequencially, when the animation ends, it start the next instruction or animation. Using the `async` enables "excute and don't wait", with this an animation executes without waiting for another.
-
->[!WARNING] Execution stack
->To allow this feature is important to notice that `async` stack the animations for the same properties. For example using `async move` and then another `async move` or just `move`, the second one waits for the first execution, on the other hand `async move` and `async rotate` does not relate at all and can executed in the same
-
-### Helpers
-Random numbers generation use `random` to generate in a rage
 ```aniproc
-number customRandom is random from 10 to 20
+number luckySpot is random from 10 to 20
 ```
 
->[!WARNING] Range random number are always set inclusive
->[!WARNING] Range avoids ambiguity with explicit `from` and `to`
->This mean that open ranges does not allowed
+📖 *Type & helper details: [Chapter 2 — Types, Variables & Built-in Helpers](docs/02-types-and-values.md)*
 
-## Rules and specifications
+---
 
-Follow the next conventions for better understanding of the specifications:
+### 7. Making Decisions & Repeating Steps
 
-- `[]` means a list
-- `|` means interchangeable values
-- `,` item separator
-- `{}` means variable
+You can make your animation respond to where shapes currently are by indenting lines under **`when`** (for one-time decisions) or **`while`** (for repeating loops).
 
-Allowed Types:
-- Shapes
-- Number
-- String
+#### Making a decision (`when ... then ... else`)
 
->[!IMPORTANT] Every string must quoted with double quotes `"` or single quotes `'`, use scape characters `\` if you need to use quotes inside the strings
+```aniproc
+number targetY is 10
+shape marker is square with position $targetY vertical
+shape arrowLeft is circle
+shape arrowUp is circle
 
-### Shape specifications
+when position vertical from marker is ${targetY} then
+	move arrowLeft 10 left
+else
+	move arrowUp 10 up
+```
 
-#### Square
+#### Repeating while a condition holds (`while`)
 
-**Properties**
-- border
-    - color: String -> RGBA | RGB | HEX
-    - weight: Number
-- text
-    - color: String -> RGBA | RGB | HEX
-    - weight: Number
-    - format: String -> italics | underline | bold | normal
-- background
-    - color: String -> RGBA | RGB | HEX
-- position
-    - vertical: Number
-    - horizontal: Number
-- orientation: Number -> Degrees | Radians
-- size (readonly)
-    - width (readonly): Number
-    - height (readonly): Number
-- **length**: Number
+```aniproc
+number floorY is 10
+shape block is square with position 50 vertical
 
-#### Circle
+while position vertical from block is greater or equals than ${floorY}
+	move block 10 up
+```
 
-**Properties**
-- border
-    - color: String -> RGBA | RGB | HEX
-    - weight: Number
-- text
-    - color: String -> RGBA | RGB | HEX
-    - weight: Number
-    - format: String -> italics | underline | bold | normal
-- background
-    - color: String -> RGBA | RGB | HEX
-- position
-    - vertical: Number
-    - horizontal: Number
-- orientation: Number -> Degrees | Radians
-- size (readonly)
-    - width (readonly): Number
-    - height (readonly): Number
-- **radius**: Number
+- Read a property from a shape with `from` (e.g., `position vertical from block`).
+- Compare values with plain words: `is`, `is not`, `is greater than`, `is less than`, `is greater or equals than`, `is less or equals than`.
+- Combine multiple checks with `and` or `or`.
 
-#### Triangle
+> [!WARNING]
+> Indentation matters, and only **tabs** are allowed (not spaces). Every tab-indented line underneath `when`, `else`, or `while` belongs to that step block.
 
-**Properties**
-- border
-    - color: String -> RGBA | RGB | HEX
-    - weight: Number
-- text
-    - color: String -> RGBA | RGB | HEX
-    - weight: Number
-    - format: String -> italics | underline | bold | normal
-- background
-    - color: String -> RGBA | RGB | HEX
-- position
-    - vertical: Number
-    - horizontal: Number
-- orientation: Number -> Degrees | Radians
-- size (readonly)
-    - width (readonly): Number
-    - height (readonly): Number
-- **base**: Number
-- **height**: Number
-- **width**: Number
+📖 *Full comparison & loop specs: [Chapter 5 — Expressions & Control Flow](docs/05-control-flow.md)*
 
-#### Oval
+---
 
-**Properties**
-- border
-    - color: String -> RGBA | RGB | HEX
-    - weight: Number
-- text
-    - color: String -> RGBA | RGB | HEX
-    - weight: Number
-    - format: String -> italics | underline | bold | normal
-- background
-    - color: String -> RGBA | RGB | HEX
-- position
-    - vertical: Number
-    - horizontal: Number
-- orientation: Number -> Degrees | Radians
-- size (readonly)
-    - width (readonly): Number
-    - height (readonly): Number
-- **major**: Number
-- **minor**: Number
+### 8. Grouping Shapes & Reusable Actions
 
-### Property specifications
+#### Grouping items into a collection (`set`)
 
+Group several shapes (or numbers, or strings) together with `set ... of` so you can animate every item in the group with a single loop:
 
-### Language Keywords
+```aniproc
+set cards of card1, card2, card3, card4
 
-Language keywords are case-sensitive and drives the instruction flow, therefore do not use to declare identificators. Many of the usages are contextual and not specific, descriptions are omitted.
+while item in cards
+	move $item to deckSpot with ease
+```
 
->[!TIP] `is` is a reserved keyword but `Is` or `IS` can be used as identificator
+*(Keep all items in a `set` of the same kind—for example, all shapes—so every item supports the same actions.)*
 
-- `is`
-- `in`
-- `move`
-- `shape`
-- `circle`
-- `and`
-- `or`
-- `not`
-- `with`
-- `text`
-- `have`
-- `width`
-- `height`
-- `border`
-- `color`
-- `weight`
-- `format`
-- `background`
-- `position`
-- `vertical`
-- `horizontal`
-- `none`
-- `seconds`
-- `minutes`
-- `miliseconds`
-- `deg`
-- `rad`
-- `left`
-- `right`
-- `up`
-- `contains`
-- `when`
-- `while`
-- `number`
-- `string`
-- `greater`
-- `less`
-- `equals`
-- `activity`
-- `to`
-- `random`
-- `from`
+#### Saving reusable routines (`activity` and `do`)
+
+If you repeat the same choreography in multiple places, define an **`activity`** once and trigger it whenever you want with **`do`**:
+
+```aniproc
+activity alignShapes with movingShape, anchorShape
+	move $movingShape to $anchorShape with ease-out
+
+shape boxA is square with position 10 vertical
+shape boxB is square with position center
+
+do alignShapes with boxA, boxB
+```
+
+📖 *Collections & activity scoping rules: [Chapter 6 — Collections & Activities](docs/06-collections-and-activities.md)*
+
+---
+
+## Technical Language Reference
+
+Detailed technical specifications, exact syntax patterns, shape geometry tables, reserved keywords, and open specification templates live in the **[`docs/`](docs/README.md)** folder:
+
+| Reference Chapter | What It Covers |
+| :--- | :--- |
+| **[Reference Overview & Notation](docs/README.md)** | Grammar notation (`{}`, `\|`, `[]`, `,`) and specification layout |
+| **[1. Lexical Structure & Formatting](docs/01-lexical-structure.md)** | Line rules, indentation scoping, case sensitivity, identifiers, and string escaping |
+| **[2. Types, Variables & Built-in Helpers](docs/02-types-and-values.md)** | Core types, `$var` / `${var}` substitution, and inclusive `random` ranges |
+| **[3. Shapes & Properties](docs/03-shapes-and-properties.md)** | `square`, `circle`, `triangle`, and `oval` specs, read-only `size`, `with`/`have`, and `none` |
+| **[4. Animations & Transitions](docs/04-animations.md)** | `move`, `resize`, `rotate`, `recolor`, duration units, curves, and `to` / `offset` |
+| **[5. Expressions & Control Flow](docs/05-control-flow.md)** | Property lookups with `from`, comparisons, `and`/`or`/`not`, `when`, and `while` |
+| **[6. Collections & Activities](docs/06-collections-and-activities.md)** | Homogeneous `set` groups, `while ... in`, and parameterized `activity` / `do` routines |
+| **[7. Execution Model & Concurrency](docs/07-execution-model.md)** | Sequential playback, `async` non-blocking motion, and per-property animation queues |
+| **[8. Keywords & Grammar Reference](docs/08-keywords-and-grammar.md)** | Complete case-sensitive keyword catalog and consolidated syntax cheat sheet |
+
+---
+
+## Plugin Development
+
+To work on the Obsidian plugin locally:
+
+| Command | Description |
+| :--- | :--- |
+| `npm install` | Install development dependencies |
+| `npm run dev` | Run esbuild in watch mode for local Obsidian testing |
+| `npm run build` | Type-check and create a production build |
+| `npm run lint` | Run ESLint checks across the repository |
