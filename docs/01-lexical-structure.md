@@ -15,7 +15,7 @@
 
 ```aniproc
 shape card is square
-card have border #2ec111 color, position 200 vertical and 100 horizontal
+card have border "#2ec111" color, position 200 vertical and 100 horizontal
 move card 20 up
 ```
 
@@ -23,10 +23,10 @@ move card 20 up
 
 ## 1.2 Indentation & Block Scopes
 
-Control-flow blocks (`when`, `else`, `while`) and reusable routines (`activity`) use **indentation** to mark which lines belong inside the block.
+Control-flow blocks (`when`, `else`, `while`), reusable routines (`activity`), and multi-segment routes (`path`) use **indentation** to mark which lines belong inside the block.
 
 - **Tabs are the only allowed indentation character.** Spaces cannot be used to indent a block.
-- Add one tab per nesting level on the lines immediately following a block header (`when ... then`, `else`, `while ...`, `activity ...`).
+- Add one tab per nesting level on the lines immediately following a block header (`when ... then`, `else`, `while ...`, `activity ...`, `path ...`).
 - Return to the previous indentation level when the block ends.
 
 ```aniproc
@@ -57,7 +57,7 @@ else
 
 ## 1.4 Identifiers (Custom Names)
 
-Identifiers are the names you give to shapes, numbers, strings, collections (`set`), activities, and activity parameters.
+Identifiers are the names you give to shapes, groups, points, paths, numbers, strings, collections (`set`), activities, and activity parameters.
 
 - **First character**: an underscore (`_`), an uppercase letter (`A-Z`), or a lowercase letter (`a-z`).
 - **Remaining characters**: strictly letters (`A-Z`, `a-z`), digits (`0-9`), or underscores (`_`). Hyphens, spaces, and other symbols are not allowed.
@@ -65,51 +65,50 @@ Identifiers are the names you give to shapes, numbers, strings, collections (`se
 - Common conventions:
   - `snake_case` (e.g., `my_shape1`, `a_circle`)
   - `camelCase` (e.g., `myShape2`, `customNumber`, `shapesCollection`)
-- Identifiers **must not** match any exact lowercase reserved keyword listed in [Chapter 8: Keywords & Grammar Reference](08-keywords-and-grammar.md).
+- Identifiers **must not** match any exact lowercase reserved keyword listed in [Chapter 10: Keywords & Grammar Reference](10-keywords-and-grammar.md).
 
 ---
 
 ## 1.5 Literals
 
-### String Literals
+### String Literals (Text & Colors)
 
-Strings hold text content (such as labels inside shapes) or formatted text tokens.
+Strings hold text content (such as labels inside shapes) as well as **color values** (`HEX`, `RGB`, and `RGBA`).
 
-- **Quotes required**: Every string literal must be enclosed in either double quotes (`"..."`) or single quotes (`'...'`).
+- **Quotes required**: Every string literal—including every color value—must be enclosed in either double quotes (`"..."`) or single quotes (`'...'`).
+- **Color strings**: `HEX`, `RGB`, and `RGBA` values follow standard string rules:
+  - `HEX`: `"#12aabb"`
+  - `RGB`: `"rgb(10, 20, 30)"`
+  - `RGBA`: `"rgba(10, 20, 30, 0.1)"`
 - **Escape characters**: Use a backslash (`\`) to include quote characters inside a string without ending it early.
 
 ```aniproc
 string greeting is "Hello, world!"
 string singleQuoted is 'Welcome to Aniproc'
 string quotedSpeech is "She said \"Hello\"!"
+shape swatch is square with background "#12aabb" color, border "rgba(10, 20, 30, 0.1)" color
 ```
 
-### Numeric, Unit & Color Tokens
+### Numeric & Unit Tokens
 
-- **Numbers**: Written as plain numerals (e.g., `10`, `200`, `2`).
-- **Angles**: Written with an attached unit suffix—`deg` for degrees or `rad` for radians (e.g., `10deg`).
-- **Durations**: Written as a number followed by a space and a time unit keyword (`miliseconds`, `seconds`, `minutes`), e.g., `10 seconds`.
-- **Colors**: Written in `HEX` (e.g., `#ff22ff`, `#0343da`), `RGB`, or `RGBA` notation.
+- **Numbers**: Written as positive or negative integers and decimals (e.g., `10`, `-10`, `200`, `0.5`, `-12.75`), following JavaScript IEEE 754 precision and bounds (see [Chapter 2](02-types-and-values.md#22-numbers-negatives-decimals--precision-bounds)).
+- **Angles**: Written with an attached unit suffix—`deg` for degrees or `rad` for radians (e.g., `10deg`, `-45deg`, `1.5rad`).
+- **Durations**: Written as a number followed by a space and an explicit time unit keyword (`milliseconds`, `seconds`, `minutes`), e.g., `10 seconds`, `0.5 seconds`, `300 milliseconds`.
+- **Percentages**: Written as a number followed by a space and `percent` (e.g., `150 percent`, `50 percent`), usable across positions/points, `resize` scale factors, and motion-path ranges (see [Chapter 8 §8.2](08-points-and-paths.md#82-general-percent-unit)).
 
 ---
 
 ## 1.6 Comments
 
-Comments are notes for human readers and are ignored by the engine. A comment is written with the `#` character.
+Comments are notes for human readers and are ignored by the engine.
+
+- **Single-line `#` comments**: Any `#` character **outside a quoted string** begins a comment; all text following `#` to the end of that line is ignored.
+- **Full-line and trailing comments**: A comment can occupy its own line or follow an instruction on the same line.
+- **No block comments**: Multi-line block comments do **not** exist. Prefix each comment line with its own `#`.
+- **No conflict with `HEX` colors**: Because `HEX` colors are quoted strings (such as `"#12aabb"`), a `#` inside quotes is part of the string literal, while an unquoted `#` always starts a comment.
 
 ```aniproc
-# Draw the title card
+# Draw and style the title card
 shape card is square
+card have border "#12aabb" color # Inline comment after a quoted HEX color
 ```
-
-> [!NOTE]
-> `#` also starts hex colors such as `#ff22ff`. How a color is told apart from a comment (for example, a comment only starting at the beginning of a line or after whitespace) is not yet specified, see below.
-
----
-
-## 1.7 Open Specifications (`[Pending]`)
-
-| Topic | Current Status | Notes / Decisions Needed |
-| :--- | :--- | :--- |
-| **Comment vs. Hex Color** | `[Pending]` | Define whether comments may follow an instruction on the same line (`move box 5 up # note`) and how `#` is disambiguated from hex color literals. |
-| **Comment End** | `[Pending]` | Confirm that a comment runs to the end of the line and that no block-comment form exists. |

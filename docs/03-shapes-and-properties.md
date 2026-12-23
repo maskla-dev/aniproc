@@ -22,7 +22,7 @@ shape {identifier} is {square | circle | triangle | oval} with {propertyAssignme
 ```aniproc
 shape my_shape1 is square
 shape myShape2 is circle
-shape highlightedBox is square with border #ff22ff color
+shape highlightedBox is square with border "#ff22ff" color
 ```
 
 ---
@@ -33,30 +33,77 @@ Every shape in `aniproc` has at least the following visual properties:
 
 | Property Group | Sub-Property | Value Type | Accepted Formats / Options | Mutability |
 | :--- | :--- | :--- | :--- | :--- |
-| `border` | `color` | `String` *(color token)* | `HEX` (e.g., `#ff22ff`), `RGB`, `RGBA` | Editable |
+| `border` | `color` | `String` | Quoted `HEX` (`"#12aabb"`), `RGB` (`"rgb(10, 20, 30)"`), or `RGBA` (`"rgba(10, 20, 30, 0.1)"`) | Editable |
 | `border` | `weight` | `Number` | Stroke thickness | Editable |
-| `text` | `color` | `String` *(color token)* | `HEX`, `RGB`, `RGBA` | Editable |
+| `text` | `color` | `String` | Quoted `HEX`, `RGB`, or `RGBA` string | Editable |
 | `text` | `weight` | `Number` | Font/stroke weight | Editable |
 | `text` | `format` | `String` *(keyword)* | `normal \| bold \| italics \| underline` | Editable |
-| `background` | `color` | `String` *(color token)* | `HEX`, `RGB`, `RGBA` | Editable |
-| `position` | `vertical` | `Number` | Vertical coordinate | Editable |
-| `position` | `horizontal` | `Number` | Horizontal coordinate | Editable |
+| `background` | `color` | `String` | Quoted `HEX`, `RGB`, or `RGBA` string | Editable |
+| `position` | `vertical` | `Number` | Vertical pixel coordinate (`0` at top edge, grows downward) | Editable |
+| `position` | `horizontal` | `Number` | Horizontal pixel coordinate (`0` at left edge, grows rightward) | Editable |
+| `anchor` | *(direct)* | `String` *(keyword)* | `center \| top \| bottom \| left \| right \| top-left \| top-right \| bottom-left \| bottom-right` | Editable |
 | `orientation` | *(direct)* | `Number` *(angle)* | Degrees (`deg`) or Radians (`rad`) | Editable |
-| `size` | `width` | `Number` | Computed bounding width | **Read-only** |
-| `size` | `height` | `Number` | Computed bounding height | **Read-only** |
+| `size` | `width` | `Number` | Wrapping-box width (horizontal first-to-last pixel delta) | **Read-only** |
+| `size` | `height` | `Number` | Wrapping-box vertical length (vertical first-to-last pixel delta) | **Read-only** |
 
 > [!NOTE]
-> Named position presets such as `position center` may also be used when placing a shape at the center of the view.
+> - Named position presets such as `position center` place a shape at the center of the standard `640 × 360` logical canvas (`180 vertical` and `320 horizontal`; see [Chapter 9 §9.5](09-execution-model.md#95-canvas-viewport--edge-clipping)). Positions also accept `percent` values and named `point` values ([Chapter 8](08-points-and-paths.md)).
+> - Viewport overlap ordering (`front` and `back`, plus `goes`) is specified in [Chapter 7 — Visual Hierarchy & Shape Grouping](07-hierarchy-and-grouping.md).
 
 ---
 
-## 3.3 Read-Only Properties (`size`)
+## 3.3 Graphical Representation: Canvas Coordinates, Anchors & Wrapping Box (`size`)
 
-`size`, `size` `width`, and `size` `height` are **read-only**:
+### Top-Left `(0, 0)` Coordinate System
 
-- They exist so you can inspect a shape's computed dimensions (for example, inside `when` or `while` conditions).
-- You **cannot** assign `size` directly with `with` or `have`.
-- To control a shape's initial dimensions, set its **shape-specific geometry properties** (Section 3.4). To animate dimension changes over time, use `resize` (see [Chapter 4](04-animations.md)).
+`aniproc` places its coordinate origin at the **top-left corner** of the canvas, matching standard screen graphics:
+
+- **`0 horizontal` and `0 vertical`** is the **top-left corner** of the drawing area.
+- **`horizontal`** increases from **left to right** (`move ... right` increases `horizontal`; `move ... left` decreases it toward `0`).
+- **`vertical`** increases from **top to bottom** (`move ... down` increases `vertical`; `move ... up` decreases it toward `0`).
+
+```text
+(0, 0) ───────────► horizontal (+)
+  │
+  │   ┌──────────────┐  ← first vertical pixel
+  │   │      ●       │  ← default anchor: center (box center)
+  │   └──────────────┘  ← last vertical pixel
+  ▼
+vertical (+)
+      ▲              ▲
+    first           last
+  horizontal     horizontal
+    pixel          pixel
+```
+
+### Shape `anchor` (Default: Wrapping-Box `center`)
+
+A shape's `anchor` property determines **which point of its wrapping box** aligns with its `(vertical, horizontal)` `position`:
+
+- **Default anchor (`center`)**: By default, `position` places the **geometric center of the wrapping box** (box center).
+- **Edge & corner anchors**: You can align a shape by an edge midpoint (`top`, `bottom`, `left`, `right`) or a corner (`top-left`, `top-right`, `bottom-left`, `bottom-right`).
+
+```aniproc
+# Default anchor is center (box center sits at 100, 120)
+shape badge is circle with position 100 vertical and 120 horizontal
+
+# Tuck a card flush into the top-left corner (0, 0) of the canvas
+shape cornerCard is square with position 0 vertical and 0 horizontal, anchor top-left
+```
+
+### Wrapping Box & Read-Only `size` Calculation
+
+Every rendered element is enclosed by an axis-aligned rectangular **wrapping box** (bounding box). `size` defines the vertical length (`height`) and horizontal `width` of that wrapping box, calculated directly from the delta between the element's first and last rendered pixel coordinates:
+
+$$\text{size width} = \text{last horizontal pixel} - \text{first horizontal pixel}$$
+
+$$\text{size height} = \text{last vertical pixel} - \text{first vertical pixel}$$
+
+Because `size` is measured from the actual rendered pixels on the canvas:
+
+- **Strictly read-only**: You can read `size width from {shape}` and `size height from {shape}` inside conditions, but you **cannot** assign `size` directly with `with` or `have`. Set a shape's initial dimensions through its **shape-specific geometry properties** (Section 3.4) or animate them with `resize` ([Chapter 4](04-animations.md)).
+- **Sensitive to rotation and borders**: Rotating a non-circular shape (for example, rotating a `square` by `45deg` or an `oval` by `90deg`) or changing `border weight` shifts its outermost drawn pixels, automatically updating `size width` and `size height` even when intrinsic properties like `length` remain unchanged.
+- **Hidden shapes return `0`**: When a shape is hidden via `none position`, no pixels are rendered on screen, so reading `size width` or `size height` from that shape returns **`0`**.
 
 ---
 
@@ -80,9 +127,13 @@ In addition to all common visual properties in Section 3.2, each built-in shape 
 
 | Geometry Property | Value Type | Description |
 | :--- | :--- | :--- |
-| **`base`** | `Number` | Length of the triangle's base edge. |
-| **`height`** | `Number` | Perpendicular height of the triangle. |
-| **`width`** | `Number` | Overall horizontal span of the triangle. |
+| **`base`** | `Number` | Intrinsic length of the triangle's base edge (prior to rotation). |
+| **`height`** | `Number` | Intrinsic perpendicular altitude of the triangle (prior to rotation). |
+| **`width`** | `Number` | Intrinsic horizontal span of the unrotated triangle geometry. |
+
+> [!IMPORTANT]
+> **Triangle `width` / `height` vs. Wrapping-Box `size width` / `size height`:**
+> On a `triangle`, `width` and `height` configure the shape's own unrotated geometry, whereas `size width` and `size height` always report the read-only pixel delta of the axis-aligned wrapping box around the rendered shape (which changes when the triangle rotates or changes border thickness).
 
 ### oval
 
@@ -107,16 +158,16 @@ Properties can be configured **inline** when declaring a shape (`with`) or **on 
 
 ### Separators
 
-- **`and`** bundles multiple sub-properties belonging to the **same** property group (e.g., `border #0343da color and 2 weight`).
-- **`,`** (comma) separates **different** property groups on the same line (e.g., `border #2ec111 color, position 200 vertical and 100 horizontal`).
+- **`and`** bundles multiple sub-properties belonging to the **same** property group (e.g., `border "#0343da" color and 2 weight`).
+- **`,`** (comma) separates **different** property groups on the same line (e.g., `border "#2ec111" color, position 200 vertical and 100 horizontal`).
 
 ### Examples
 
 ```aniproc
-shape orb is circle with border #0343da color and 2 weight, background #234211 color, position 200 vertical and 10 horizontal
+shape orb is circle with border "#0343da" color and 2 weight, background "#234211" color, position 200 vertical and 10 horizontal
 
 shape tile is square
-tile have border #2ec111 color, position 200 vertical and 100 horizontal
+tile have border "#2ec111" color, position 200 vertical and 100 horizontal
 ```
 
 ---
@@ -162,8 +213,8 @@ myShape have none border
 
 > [!CAUTION]
 > **Special behavior of `none` on `position`:**
-> - Erasing the entire `position` property (`none position`) **hides the shape**—the shape still exists in your script, but it is not displayed on screen.
-> - Erasing `vertical` or `horizontal` individually sets that specific coordinate to `0`.
+> - Erasing the entire `position` property (`none position`) **hides the shape**—the shape still exists in your script, no pixels are drawn on screen, and `size width` / `size height` both return `0`.
+> - Erasing `vertical` individually resets the vertical coordinate to `0` (the **top edge** of the canvas); erasing `horizontal` individually resets the horizontal coordinate to `0` (the **left edge** of the canvas).
 
 ---
 
@@ -179,9 +230,10 @@ Use this specification table to record exact engine defaults as the renderer is 
 | `text` | `weight` | `[Pending]` | `[Pending]` |
 | `text` | `format` | `normal` | Resets formatting to `normal` |
 | `background` | `color` | `[Pending]` | Transparent / no fill |
-| `position` | `vertical` | `[Pending]` | Resets vertical coordinate to `0` |
-| `position` | `horizontal` | `[Pending]` | Resets horizontal coordinate to `0` |
-| `position` | *(whole group)* | `[Pending]` | Shape exists in memory but is **not displayed** |
+| `position` | `vertical` | `[Pending]` | Resets vertical coordinate to `0` (top edge) |
+| `position` | `horizontal` | `[Pending]` | Resets horizontal coordinate to `0` (left edge) |
+| `position` | *(whole group)* | `[Pending]` | Shape exists in memory, is **not displayed**, and `size` (`width`, `height`) returns `0` |
+| `anchor` | *(direct)* | `center` *(box center)* | Resets anchor to `center` |
 | `orientation` | *(direct)* | `0deg` *(expected)* | Resets rotation to `0` |
 | `square` | `length` | `[Pending]` | `[Pending]` |
 | `circle` | `radius` | `[Pending]` | `[Pending]` |
