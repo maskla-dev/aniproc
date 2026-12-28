@@ -1,6 +1,6 @@
 # 9. Execution Model, Canvas, Playback & Error Handling
 
-[← Points, Paths & Motion Paths](08-points-and-paths.md) · [Reference Index](README.md) · [Next: Keywords & Grammar Reference →](10-keywords-and-grammar.md)
+[← Points, Paths & Motion Paths](08-Points-and-Paths) · [Reference Index](Home) · [Next: Keywords & Grammar Reference →](10-Keywords-and-Grammar)
 
 ## Plain-Language Summary
 
@@ -110,7 +110,7 @@ CardA contains "Done!"
 ```
 
 > [!WARNING]
-> Inside an infinite `while` loop ([Chapter 5 §5.5](05-control-flow.md#infinite-loops--empty-blocks)), `wait 0 seconds` (or `wait async` when no `async` animations are active) advances zero time. If any `while` loop runs more than **`10,000` consecutive zero-time iterations** in a single animation frame without advancing time, playback halts safely with an explicit runtime error so Obsidian never freezes.
+> Inside an infinite `while` loop ([Chapter 5 §5.5](05-Control-Flow#infinite-loops--empty-blocks)), `wait 0 seconds` (or `wait async` when no `async` animations are active) advances zero time. If any `while` loop runs more than **`10,000` consecutive zero-time iterations** in a single animation frame without advancing time, playback halts safely with an explicit runtime error so the host application never freezes.
 
 ---
 
@@ -118,21 +118,21 @@ CardA contains "Done!"
 
 ### Responsive `640 × 360` Logical Viewport
 
-Every `aniproc` block renders inside a standard **`640 × 360` (`16:9`) logical pixel coordinate grid** that scales responsively to fit **`100%` of the Obsidian note column**:
+Every `aniproc` animation renders inside a standard **`640 × 360` (`16:9`) logical pixel coordinate grid** that scales responsively to fit **`100%` of its host container width**:
 
-- **Logical range**: `0` to `640` horizontal (left to right) and `0` to `360` vertical (top to bottom) using `(horizontal, vertical)` coordinates, with compass indicators mapping across the 3×3 canvas grid (`up left` = `(0, 0)`, `center` = `(320, 180)`, `down right` = `(640, 360)`; see [Chapter 3 §3.3](03-shapes-and-properties.md#canvas-compass-indicators--unified-space-separated-pairs-position-at-and-anchor)).
+- **Logical range**: `0` to `640` horizontal (left to right) and `0` to `360` vertical (top to bottom) using `(horizontal, vertical)` coordinates, with compass indicators mapping across the 3×3 canvas grid (`up left` = `(0, 0)`, `center` = `(320, 180)`, `down right` = `(640, 360)`; see [Chapter 3 §3.3](03-Shapes-and-Properties#canvas-compass-indicators--unified-space-separated-pairs-position-at-and-anchor)).
 - **Device consistency**: Because the logical grid scales proportionally to the pane width, pixel positions and movements look identical across wide desktop monitors and narrow mobile screens.
 
 ### Hard Frame Clipping
 
-- **Clipped at canvas borders**: Elements (or portions of elements) that move past `0` or beyond `640` horizontal / `360` vertical are cleanly clipped at the viewport frame (`overflow: hidden`), preventing elements from spilling over surrounding Markdown text or causing page layout shifts.
+- **Clipped at canvas borders**: Elements (or portions of elements) that move past `0` or beyond `640` horizontal / `360` vertical are cleanly clipped at the viewport frame (`overflow: hidden`), preventing elements from spilling over surrounding content or causing page layout shifts.
 - **Coordinates preserved off-screen**: Clipped elements keep updating their coordinates normally off-stage so they can glide into or back into the visible frame smoothly.
 
 ---
 
 ## 9.6 Viewer Playback Controls
 
-Rendered `aniproc` blocks in Obsidian include a minimal two-control playback bar designed for simplicity:
+Host viewers rendering `aniproc` animations provide a minimal two-control playback bar designed for simplicity:
 
 | Control | Behavior |
 | :--- | :--- |
@@ -146,7 +146,7 @@ Rendered `aniproc` blocks in Obsidian include a minimal two-control playback bar
 
 ## 9.7 Error Handling & Non-Technical Diagnostics
 
-`aniproc` is built for everyday note-takers, not programmers. **Every error—syntax or runtime—must be caught by the engine** and displayed directly inside the `aniproc` block. Raw JavaScript exceptions, stack traces, or technical parser terms (such as *"AST error"* or *"Unexpected token EOF"*) must never leak to the reader, and an error must never crash Obsidian's reading view.
+`aniproc` is built for everyday authors, not just programmers. **Every error—syntax or runtime—must be caught by the engine** and reported cleanly inside the host viewer. Raw JavaScript exceptions, stack traces, or technical parser terms (such as *"AST error"* or *"Unexpected token EOF"*) must never leak to the reader, and an error must never crash the host application.
 
 ### 9.7.1 Syntax Errors (Condensed Summary + Fix Tip)
 

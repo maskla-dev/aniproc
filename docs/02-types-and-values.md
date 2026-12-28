@@ -1,6 +1,6 @@
 # 2. Types, Variables & Built-in Helpers
 
-[← Lexical Structure](01-lexical-structure.md) · [Reference Index](README.md) · [Next: Shapes & Properties →](03-shapes-and-properties.md)
+[← Lexical Structure](01-Lexical-Structure) · [Reference Index](Home) · [Next: Shapes & Properties →](03-Shapes-and-Properties)
 
 ## Plain-Language Summary
 
@@ -15,12 +15,12 @@ Every named item in `aniproc` has a **type**—such as a visual shape, a number,
 | Type | Declared With | Purpose | Example |
 | :--- | :--- | :--- | :--- |
 | **Shape** | `shape` | A visual geometric object placed and animated in the view (`square`, `rectangle`, `circle`, `triangle`, `oval`). | `shape Badge is circle` |
-| **Group** | `group` | A composite visual object that binds shapes (or nested groups) to animate together as one unit (see [Chapter 7](07-hierarchy-and-grouping.md)). | `group Car of Cabin, Wheel1` |
-| **Point** | `point` | A named `(horizontal, vertical)` coordinate pair (with mandatory parentheses) for placement, path vertices, and Bézier control points (see [Chapter 8](08-points-and-paths.md)). | `point Apex is (80, 20)` |
-| **Path** | `path` | A single-line or multi-segment straight/Bézier route for drawing and motion paths (see [Chapter 8](08-points-and-paths.md)). | `path Rail is line from P1 to P2` |
+| **Group** | `group` | A composite visual object that binds shapes (or nested groups) to animate together as one unit (see [Chapter 7](07-Hierarchy-and-Grouping)). | `group Car of Cabin, Wheel1` |
+| **Point** | `point` | A named `(horizontal, vertical)` coordinate pair (with mandatory parentheses) for placement, path vertices, and Bézier control points (see [Chapter 8](08-Points-and-Paths)). | `point Apex is (80, 20)` |
+| **Path** | `path` | A single-line or multi-segment straight/Bézier route for drawing and motion paths (see [Chapter 8](08-Points-and-Paths)). | `path Rail is line from P1 to P2` |
 | **Number** | `number` | Integer or decimal quantities (positive or negative) used for coordinates, lengths, weights, angles, and durations. | `number Offset is -10.5` |
 | **String** | `string` | Quoted text used for shape captions, reusable labels, or color strings (`"#12aabb"`). | `string Salute is "Hello"` |
-| **Collection (`set`)** | `set` | An ordered group of items for loop iteration and indexed lookup (see [Chapter 6](06-collections-and-activities.md)). | `set Row of Box1, Box2` |
+| **Collection (`set`)** | `set` | An ordered group of items for loop iteration and indexed lookup (see [Chapter 6](06-Collections-and-Activities)). | `set Row of Box1, Box2` |
 
 ---
 
@@ -34,13 +34,13 @@ Every named item in `aniproc` has a **type**—such as a visual shape, a number,
 > `aniproc` numbers follow JavaScript's standard **IEEE 754 double-precision (64-bit) floating-point** rules:
 > - **Safe exact integers**: `-(2^53 - 1)` to `2^53 - 1` (`-9,007,199,254,740,991` to `9,007,199,254,740,991`, `Number.MIN_SAFE_INTEGER` to `Number.MAX_SAFE_INTEGER`).
 > - **Finite magnitude range**: Up to `±1.7976931348623157e+308` (`±Number.MAX_VALUE`), with smallest positive non-zero magnitude `5e-324` (`Number.MIN_VALUE`).
-> - **Decimal precision & `is` equality**: Approximately 15–17 significant decimal digits. Because `when` / `while` comparisons ([Chapter 5 §5.2](05-control-flow.md#52-comparison--negation-operators)) compare raw IEEE 754 floating-point values directly (`===`, without hidden epsilon rounding), binary decimal arithmetic such as `operation of 0.1 + 0.2` (`0.30000000000000004`) is not strictly equal to `0.3`. Use `round` (Section 2.5.4) or relational range checks (`is greater than` / `is less than`) when checking calculated decimals.
+> - **Decimal precision & `is` equality**: Approximately 15–17 significant decimal digits. Because `when` / `while` comparisons ([Chapter 5 §5.2](05-Control-Flow#52-comparison--negation-operators)) compare raw IEEE 754 floating-point values directly (`===`, without hidden epsilon rounding), binary decimal arithmetic such as `operation of 0.1 + 0.2` (`0.30000000000000004`) is not strictly equal to `0.3`. Use `round` (Section 2.5.4) or relational range checks (`is greater than` / `is less than`) when checking calculated decimals.
 
 ---
 
 ## 2.3 Declaring & Reassigning Variables (`is`)
 
-`is` is the standard assignment keyword across `aniproc` for both initial declarations and later updates. Every variable `{Identifier}` must begin with an uppercase letter (`[A-Z][A-Za-z0-9_]*`; see [Chapter 1 §1.4](01-lexical-structure.md#14-identifiers-custom-names)).
+`is` is the standard assignment keyword across `aniproc` for both initial declarations and later updates. Every variable `{Identifier}` must begin with an uppercase letter (`[A-Z][A-Za-z0-9_]*`; see [Chapter 1 §1.4](01-Lexical-Structure#14-identifiers-custom-names)).
 
 ### Initial Declaration
 
@@ -50,7 +50,7 @@ string {Identifier} is {quotedString | $OtherVar | concatenateHelper | getExpres
 {shape | group | point | path} {Identifier} is get {index} item from {SetIdentifier}
 ```
 
-*(Note: Declaring a variable with `get {index} item from {SetIdentifier}` uses **1-based indexing** and binds `{Identifier}` **by reference** to the existing element stored at that collection position; see [Chapter 6 §6.4](06-collections-and-activities.md#64-reading--replacing-items-by-position-get-item).)*
+*(Note: Declaring a variable with `get {index} item from {SetIdentifier}` uses **1-based indexing** and binds `{Identifier}` **by reference** to the existing element stored at that collection position; see [Chapter 6 §6.4](06-Collections-and-Activities#64-reading--replacing-items-by-position-get-item).)*
 
 ### Variable Reassignment & Scoping Rules (Mutation Only, Never Local Creation)
 
@@ -60,9 +60,9 @@ Once a variable exists, update its value on any subsequent line using `{Identifi
 {Identifier} is {numberLiteral | stringLiteral | $OtherVar | helperCall | getExpression}
 ```
 
-- **Global declarations only**: Typed variable and element declarations (`number`, `string`, `shape`, `group`, `point`, `path`, `set`) create bindings in the main script scope and **cannot be declared locally inside an `activity`** ([Chapter 6 §6.5](06-collections-and-activities.md#65-activities-activity-and-do)).
+- **Global declarations only**: Typed variable and element declarations (`number`, `string`, `shape`, `group`, `point`, `path`, `set`) create bindings in the main script scope and **cannot be declared locally inside an `activity`** ([Chapter 6 §6.5](06-Collections-and-Activities#65-activities-activity-and-do)).
 - **Mutation, never local creation**: Writing `{Identifier} is ...` inside an `activity`, `when`, `else`, or `while` block **always mutates an existing variable** (either an `activity` parameter passed by reference or an outer script variable). If `{Identifier}` has not been declared, playback stops with an explicit runtime error rather than creating a local variable.
-- **Sole local-variable exception (`while ... in`)**: Across the entire language, **only `while {Item} in {Set}`** creates a block-local variable (`{Item}`), scoped strictly to that loop body and bound by reference to each collection item ([Chapter 6 §6.2](06-collections-and-activities.md#62-iterating-over-a-collection-while--in)).
+- **Sole local-variable exception (`while ... in`)**: Across the entire language, **only `while {Item} in {Set}`** creates a block-local variable (`{Item}`), scoped strictly to that loop body and bound by reference to each collection item ([Chapter 6 §6.2](06-Collections-and-Activities#62-iterating-over-a-collection-while--in)).
 
 ```aniproc
 number StepOffset is 10
@@ -164,7 +164,7 @@ To evaluate standard arithmetic formulas, assign the result of `operation of` to
 - **Supported operators**: `+` (addition), `-` (subtraction / negation), `*` (multiplication), `/` (division), `%` (remainder), and `(...)` for grouping.
 - **Precedence**: Standard math precedence (`(...)` first, then `*`, `/`, `%`, then `+`, `-`).
 - **Variables in expressions**: Reference numeric variables directly by their initial-uppercase identifier (or `$Identifier`) inside the expression—because variables always start with `A-Z`, names like `Min` or `Size` never collide with lowercase helpers or properties.
-- **Pure numbers only (no `percent` or unit suffixes)**: `percent`, time units (`milliseconds`, `seconds`, `minutes`), and angle suffixes (`deg`, `rad`) are **not allowed** inside `operation of` arithmetic formulas (nor inside `min`, `max`, `pow`, `sqrt`, `log`, `log10`, `abs`, `round`, `floor`, `ceil`; trigonometry helpers `sin`, `cos`, `tan` accept `deg`, `rad`, or numeric radians—see Section 2.5.4 and [Chapter 8 §8.2](08-points-and-paths.md#82-general-percent-unit)).
+- **Pure numbers only (no `percent` or unit suffixes)**: `percent`, time units (`milliseconds`, `seconds`, `minutes`), and angle suffixes (`deg`, `rad`) are **not allowed** inside `operation of` arithmetic formulas (nor inside `min`, `max`, `pow`, `sqrt`, `log`, `log10`, `abs`, `round`, `floor`, `ceil`; trigonometry helpers `sin`, `cos`, `tan` accept `deg`, `rad`, or numeric radians—see Section 2.5.4 and [Chapter 8 §8.2](08-Points-and-Paths#82-general-percent-unit)).
 
 #### Example
 
@@ -217,7 +217,7 @@ number Area is pow of 12, 2
 
 ## 2.6 Automatic Type Conversion (Type Compatibility)
 
-`aniproc` converts a value automatically **only when the source and target types are listed as compatible below** and the instruction, property, comparison, or helper expects that target type. **Every rejected or unlisted type pair must throw an explicit runtime error** ([Chapter 9 §9.7.2](09-execution-model.md#972-runtime-errors-explicit-plain-language-cause)).
+`aniproc` converts a value automatically **only when the source and target types are listed as compatible below** and the instruction, property, comparison, or helper expects that target type. **Every rejected or unlisted type pair must throw an explicit runtime error** ([Chapter 9 §9.7.2](09-Execution-Model#972-runtime-errors-explicit-plain-language-cause)).
 
 ### Confirmed Conversion Rules
 
@@ -227,14 +227,14 @@ number Area is pow of 12, 2
 | **`number` → `string`** | A `number` is used where a `string` is expected (`contains`, `concatenate`) | Converts the number to its **decimal text representation** | `10` → `"10"`<br>`-12.5` → `"-12.5"` |
 | **`set` → `number`** | A `set` collection is used where a `number` is expected (including numeric comparisons) | Extracts the **item count** of the collection | `set` of 3 items → `3`<br>empty `set` → `0` |
 | **`set` → `string`** | A `set` collection is used where a `string` is expected (`contains`, `concatenate`) | Converts each element to a `string` (using compatible item → `string` rules) and joins them with `", "` | `set` of `"A", "B"` → `"A, B"`<br>empty `set` → `""` |
-| **`shape` → `point`** | A `shape` is used where a `point` is expected (see [Chapter 8 §8.1](08-points-and-paths.md#81-named-points--horizontal-vertical-coordinates-point-current)) | Extracts the shape's current `(horizontal, vertical)` `position` and creates a new **`point`** *(throws a runtime error if `none position`; when referenced directly inside a `path` step, subtracts the path's `position` so the step lands on the shape—see [Chapter 8 §8.3.2](08-points-and-paths.md#832-multi-segment-path-tab-indented-block))* | `Box` at `(120, 40)` → `point` `(120, 40)` |
+| **`shape` → `point`** | A `shape` is used where a `point` is expected (see [Chapter 8 §8.1](08-Points-and-Paths#81-named-points--horizontal-vertical-coordinates-point-current)) | Extracts the shape's current `(horizontal, vertical)` `position` and creates a new **`point`** *(throws a runtime error if `none position`; when referenced directly inside a `path` step, subtracts the path's `position` so the step lands on the shape—see [Chapter 8 §8.3.2](08-Points-and-Paths#832-multi-segment-path-tab-indented-block))* | `Box` at `(120, 40)` → `point` `(120, 40)` |
 | **`point` → `set`** | A `point` is used where a `set` collection is expected (`while ... in`, `get {index} item from`) | Splits the `point` into a 2-item, 1-based numeric `set` ordered **`[horizontal, vertical]`** (`item 1` = `horizontal`, `item 2` = `vertical`) | `point` `(120, 40)` → `set` of `120, 40` |
 | **`point` → `string`** | A `point` is used where a `string` is expected (`contains`, `concatenate`) | Formats the coordinate pair as **`"({horizontal}, {vertical})"`** | `point` `(120, 40)` → `"(120, 40)"` |
 
 > [!NOTE]
 > **Two-step `string` → `number` rule (and mixed-type `is` comparisons):**
 > Numeric strings such as `"42"` or `"-3.5"` convert directly to their numeric value (`42`, `-3.5`). Non-numeric strings such as `"Welcome"` cannot be parsed as numbers, so `aniproc` falls back to their character count (`7`; an empty string `""` converts to `0`).
-> Because `when` and `while` conditions apply this same conversion table when comparing a `string` to a `number` ([Chapter 5 §5.2](05-control-flow.md#52-comparison--negation-operators)), checking `"Hello" is 5` converts `"Hello"` to its 5-character length and evaluates to **`true`**. Always compare text variables against quoted strings (`$WordText is "5"` or `$WordText is "Hello"`) when checking text content rather than string length.
+> Because `when` and `while` conditions apply this same conversion table when comparing a `string` to a `number` ([Chapter 5 §5.2](05-Control-Flow#52-comparison--negation-operators)), checking `"Hello" is 5` converts `"Hello"` to its 5-character length and evaluates to **`true`**. Always compare text variables against quoted strings (`$WordText is "5"` or `$WordText is "Hello"`) when checking text content rather than string length.
 
 ### Examples
 
@@ -277,7 +277,7 @@ The matrix below is the complete reference of allowed automatic conversions acro
 | **Anything → `shape` / `path` / `group`** | Visual and composite objects must always be created explicitly via `shape`, `path`, or `group` declarations. |
 | **`number` / `string` / `set` → `point`** | Cannot synthesize a 2D `(horizontal, vertical)` coordinate pair from a scalar or arbitrary collection. |
 | **Hidden `shape` (`none position`) → `point`** | No active canvas position exists to extract. |
-| **Any `group` conversion (`group` ↔ anything)** | Composite groups *(see [Chapter 7](07-hierarchy-and-grouping.md))* never implicitly cast to or from other types. |
+| **Any `group` conversion (`group` ↔ anything)** | Composite groups *(see [Chapter 7](07-Hierarchy-and-Grouping))* never implicitly cast to or from other types. |
 
 ### Explicitly Out of Scope
 

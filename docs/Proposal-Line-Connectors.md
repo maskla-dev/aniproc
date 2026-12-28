@@ -1,7 +1,7 @@
 # Proposal: Line Connectors (`connector`)
 
 **Status:** Draft proposal — Scheduled for a separate future release
-**Builds on:** [Shapes & Properties](../03-shapes-and-properties.md), [Animations](../04-animations.md), [Visual Hierarchy & Shape Grouping](../07-hierarchy-and-grouping.md), [Points, Paths & Motion Paths](../08-points-and-paths.md), [Execution Model](../09-execution-model.md)
+**Builds on:** [Shapes & Properties](03-Shapes-and-Properties), [Animations](04-Animations), [Visual Hierarchy & Shape Grouping](07-Hierarchy-and-Grouping), [Points, Paths & Motion Paths](08-Points-and-Paths), [Execution Model](09-Execution-Model)
 
 ## Plain-Language Summary
 
@@ -26,14 +26,14 @@ connector {Id} is {line | elbow | curve} from {TargetA} [{anchorA}] to {TargetB}
 | Part | Options |
 | :--- | :--- |
 | **Routing** | `line` (straight segment), `elbow` (orthogonal right-angle segments), `curve` (automatic smooth Bézier). |
-| **Anchor** | Wrapping-box compass anchors (`center`, `up`, `down`, `left`, `right`, or space-separated pairs `up left`, `up right`, `down left`, `down right`; see [Chapter 3](../03-shapes-and-properties.md#canvas-compass-indicators--unified-space-separated-pairs-position-at-and-anchor)). Defaults to `center` when omitted. |
+| **Anchor** | Wrapping-box compass anchors (`center`, `up`, `down`, `left`, `right`, or space-separated pairs `up left`, `up right`, `down left`, `down right`; see [Chapter 3](03-Shapes-and-Properties#canvas-compass-indicators--unified-space-separated-pairs-position-at-and-anchor)). Defaults to `center` when omitted. |
 | **Arrowheads** | `arrow start`, `arrow end`, `arrow both`, or `none arrow`. |
 
 ---
 
 ## 2. Styling & Wrapping-Box `size`
 
-Connectors reuse stroke styling from [Chapter 8 — Points, Paths & Motion Paths](../08-points-and-paths.md#834-path-styling-stroke-display-border-color--read-only-measurements) plus arrowhead options:
+Connectors reuse stroke styling from [Chapter 8 — Points, Paths & Motion Paths](08-Points-and-Paths#834-path-styling-stroke-display-border-color--read-only-measurements) plus arrowhead options:
 
 | Property | Mutability | Rules & Notes |
 | :--- | :--- | :--- |
@@ -54,8 +54,8 @@ Link have arrow both
 1. **Live tracking**: Endpoints stay attached to their target shapes (or groups) and recompute every frame during animations (`move`, `resize`, `rotate`).
 2. **Indirect movement**: A connector cannot be moved directly with `move`; move its attached shapes instead. If either attached element is hidden via `none position` (or is an empty `group`), the connector is also hidden (`size` returns `0`) until both endpoints are visible again.
 3. **Re-attachment**: Endpoints can be reassigned mid-script with `Link have from Box3 to Box2` (with optional anchors).
-4. **Motion along a connector**: Extends `move {Target} along ...` ([Chapter 8 §8.5](../08-points-and-paths.md#85-motion-paths-move--along)) to accept `{Connector}`, allowing signal dots or packets to travel directly along a live connector link.
-5. **Stroke reveal (`draw` / `erase`)**: Follows the same persistent stroke-reveal state rule as `path` ([Chapter 8 §8.4](../08-points-and-paths.md#84-animating-paths-draw-erase--standard-verbs))—`erase Link` retracts the connector to `0 percent` and leaves it hidden while keeping its `border color`, and `draw Link` reveals it back to `100 percent` and leaves it visible.
+4. **Motion along a connector**: Extends `move {Target} along ...` ([Chapter 8 §8.5](08-Points-and-Paths#85-motion-paths-move--along)) to accept `{Connector}`, allowing signal dots or packets to travel directly along a live connector link.
+5. **Stroke reveal (`draw` / `erase`)**: Follows the same persistent stroke-reveal state rule as `path` ([Chapter 8 §8.4](08-Points-and-Paths#84-animating-paths-draw-erase--standard-verbs))—`erase Link` retracts the connector to `0 percent` and leaves it hidden while keeping its `border color`, and `draw Link` reveals it back to `100 percent` and leaves it visible.
 
 ---
 
@@ -63,8 +63,8 @@ Link have arrow both
 
 | Category | Proposed Keywords |
 | :--- | :--- |
-| **Declaration & Routing** | `connector`, `elbow` *(`line` and `curve` are already in [Chapter 8](../08-points-and-paths.md))* |
-| **Arrowheads** | `arrow`, `both`, `end` *(`start` is already in [Chapter 8](../08-points-and-paths.md))* |
+| **Declaration & Routing** | `connector`, `elbow` *(`line` and `curve` are already in [Chapter 8](08-Points-and-Paths))* |
+| **Arrowheads** | `arrow`, `both`, `end` *(`start` is already in [Chapter 8](08-Points-and-Paths))* |
 
 ---
 
@@ -73,4 +73,4 @@ Link have arrow both
 | Topic | Status | Question / Decision Needed |
 | :--- | :--- | :--- |
 | **Connector Routing** | `[Pending]` | Define how `elbow` and `curve` connectors choose bend points and whether they route around obstacle shapes or use fixed geometric rules in their initial release. |
-| **Default Connector Layer vs. `goes back`** | `[Pending]` | Connectors render behind shapes by default so labels and borders stay legible. Confirm whether `MyShape goes back` ([Chapter 7](../07-hierarchy-and-grouping.md#712-reordering-elements-goes)) places `MyShape` behind `connector` lines as well, or whether connectors occupy a dedicated background plane unless explicitly reordered with `goes`. |
+| **Default Connector Layer vs. `goes back`** | `[Pending]` | Connectors render behind shapes by default so labels and borders stay legible. Confirm whether `MyShape goes back` ([Chapter 7](07-Hierarchy-and-Grouping#712-reordering-elements-goes)) places `MyShape` behind `connector` lines as well, or whether connectors occupy a dedicated background plane unless explicitly reordered with `goes`. |

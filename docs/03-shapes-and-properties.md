@@ -1,6 +1,6 @@
 # 3. Shapes & Properties
 
-[← Types, Variables & Helpers](02-types-and-values.md) · [Reference Index](README.md) · [Next: Animations & Transitions →](04-animations.md)
+[← Types, Variables & Helpers](02-Types-and-Values) · [Reference Index](Home) · [Next: Animations & Transitions →](04-Animations)
 
 ## Plain-Language Summary
 
@@ -18,7 +18,7 @@ shape {Identifier} is {square | rectangle | circle | triangle | oval} with {prop
 shape {Identifier} is get {index} item from {SetIdentifier}
 ```
 
-*(Using `get {index} item from {SetIdentifier}` binds `{Identifier}` by reference to an existing shape at 1-based `{index}` inside a `set` collection; see [Chapter 6 §6.4](06-collections-and-activities.md#64-reading--replacing-items-by-position-get-item).)*
+*(Using `get {index} item from {SetIdentifier}` binds `{Identifier}` by reference to an existing shape at 1-based `{index}` inside a `set` collection; see [Chapter 6 §6.4](06-Collections-and-Activities#64-reading--replacing-items-by-position-get-item).)*
 
 ### Examples
 
@@ -52,9 +52,9 @@ Every shape in `aniproc` has at least the following visual properties:
 | `size` | `height` | `Number` | Wrapping-box vertical length (vertical first-to-last pixel delta) | **Read-only** |
 
 > [!NOTE]
-> - All 2D positions are assigned through **`position at`** using an explicit parenthesized `(horizontal, vertical)` point literal, a named `point` ([Chapter 8](08-points-and-paths.md)), or a **compass coordinate indicator** (`up`, `center`, `down`, `left`, `right`, or space-separated pairs such as `up left` or `down right`). `top` and `bottom` are not used in `aniproc`—vertical directions and compass landmarks both standardize on **`up`** and **`down`**.
+> - All 2D positions are assigned through **`position at`** using an explicit parenthesized `(horizontal, vertical)` point literal, a named `point` ([Chapter 8](08-Points-and-Paths)), or a **compass coordinate indicator** (`up`, `center`, `down`, `left`, `right`, or space-separated pairs such as `up left` or `down right`). `top` and `bottom` are not used in `aniproc`—vertical directions and compass landmarks both standardize on **`up`** and **`down`**.
 > - The words **`horizontal` and `vertical` are reserved strictly for reading coordinates** (e.g., `position vertical from MyShape` or `horizontal from MyPoint` inside conditions), never for setting coordinates. Use **`current`** inside `(horizontal, vertical)` when you want to leave one axis unchanged—for example, `position at (current, 50)`.
-> - Viewport overlap ordering (`front` and `back`, plus `goes`) is specified in [Chapter 7 — Visual Hierarchy & Shape Grouping](07-hierarchy-and-grouping.md).
+> - Viewport overlap ordering (`front` and `back`, plus `goes`) is specified in [Chapter 7 — Visual Hierarchy & Shape Grouping](07-Hierarchy-and-Grouping).
 
 ---
 
@@ -101,13 +101,13 @@ Both `position at` (across the `640 × 360` logical canvas) and `anchor` (across
 
 > [!WARNING]
 > **Same-axis compass pairs are rejected:**
-> A two-word compass pair must combine **one vertical indicator** (`up`, `center`, `down`) with **one horizontal indicator** (`left`, `center`, `right`) separated by a space (no hyphens). Contradictory same-axis combinations such as `up down`, `down up`, `left right`, or `right left` (as well as `up up` or `left left`, or retired words `top` and `bottom`) are invalid and rejected at syntax-check time ([Chapter 9 §9.7.1](09-execution-model.md#971-syntax-errors-condensed-summary--fix-tip)).
+> A two-word compass pair must combine **one vertical indicator** (`up`, `center`, `down`) with **one horizontal indicator** (`left`, `center`, `right`) separated by a space (no hyphens). Contradictory same-axis combinations such as `up down`, `down up`, `left right`, or `right left` (as well as `up up` or `left left`, or retired words `top` and `bottom`) are invalid and rejected at syntax-check time ([Chapter 9 §9.7.1](09-Execution-Model#971-syntax-errors-condensed-summary--fix-tip)).
 
 ### Shape `anchor` (Default: Wrapping-Box `center`)
 
 A shape's `anchor` property determines **which point of its wrapping box** aligns with its `(horizontal, vertical)` `position`:
 
-- **Default anchor (`center`)**: By default, `position at` places the **geometric center of the wrapping box** (box center). *(Note: On a `path`, placement defaults to local `(0, 0)` at `position at up left` `(0, 0)` while rotational/scaling transforms pivot around `anchor`; see [Chapter 8 §8.3.3](08-points-and-paths.md#833-default-origin--relative-coordinate-rule).)*
+- **Default anchor (`center`)**: By default, `position at` places the **geometric center of the wrapping box** (box center). *(Note: On a `path`, placement defaults to local `(0, 0)` at `position at up left` `(0, 0)` while rotational/scaling transforms pivot around `anchor`; see [Chapter 8 §8.3.3](08-Points-and-Paths#833-default-origin--relative-coordinate-rule).)*
 - **Edge & corner anchors**: Align a shape by an edge midpoint (`up`, `down`, `left`, `right`) or a space-separated corner pair (`up left`, `up right`, `down left`, `down right`).
 
 ```aniproc
@@ -128,7 +128,7 @@ $$\text{size height} = \text{last vertical pixel} - \text{first vertical pixel}$
 
 Because `size` is measured from the actual rendered pixels on the canvas:
 
-- **Strictly read-only**: You can read `size width from {Shape}` and `size height from {Shape}` inside conditions, but you **cannot** assign `size` directly with `with` or `have`. Set a shape's initial dimensions through its **shape-specific geometry properties** (Section 3.4) or animate them with `resize` ([Chapter 4](04-animations.md)).
+- **Strictly read-only**: You can read `size width from {Shape}` and `size height from {Shape}` inside conditions, but you **cannot** assign `size` directly with `with` or `have`. Set a shape's initial dimensions through its **shape-specific geometry properties** (Section 3.4) or animate them with `resize` ([Chapter 4](04-Animations)).
 - **Sensitive to rotation and borders**: Rotating a non-circular shape (for example, rotating a `square` by `45deg` or an `oval` by `90deg`) or changing `border weight` shifts its outermost drawn pixels, automatically updating `size width` and `size height` even when intrinsic properties like `length` remain unchanged.
 - **Hidden shapes return `0`**: When a shape is hidden via `none position`, no pixels are rendered on screen, so reading `size width` or `size height` from that shape returns **`0`**.
 
@@ -136,7 +136,7 @@ Because `size` is measured from the actual rendered pixels on the canvas:
 
 ## 3.4 Shape Catalog & Geometry Specifications
 
-In addition to all common visual properties in Section 3.2, each built-in shape defines its own editable geometry properties. Every intrinsic geometry dimension must evaluate to a **strictly positive finite pixel number (`> 0`)**—`percent` units, `0`, and negative numbers are disallowed on static shape dimensions and `text weight` (`border weight` accepts `>= 0`, where `0` hides the stroke; passing `<= 0` to a geometry dimension or `text weight`, or `< 0` to `border weight`, throws an explicit runtime error per [Chapter 9 §9.7.2](09-execution-model.md#972-runtime-errors-explicit-plain-language-cause)):
+In addition to all common visual properties in Section 3.2, each built-in shape defines its own editable geometry properties. Every intrinsic geometry dimension must evaluate to a **strictly positive finite pixel number (`> 0`)**—`percent` units, `0`, and negative numbers are disallowed on static shape dimensions and `text weight` (`border weight` accepts `>= 0`, where `0` hides the stroke; passing `<= 0` to a geometry dimension or `text weight`, or `< 0` to `border weight`, throws an explicit runtime error per [Chapter 9 §9.7.2](09-Execution-Model#972-runtime-errors-explicit-plain-language-cause)):
 
 ### square
 
@@ -171,7 +171,7 @@ In addition to all common visual properties in Section 3.2, each built-in shape 
 > [!IMPORTANT]
 > **General 3-Side (SSS) `triangle` Geometry & Wrapping-Box `size`:**
 > - **Independent 3-side geometry**: `hypotenuse`, `adjacent`, and `opposite` define any valid 2D triangle by its three side lengths (SSS). Before `orientation` rotation, `adjacent` lies horizontally along the bottom, and the upper apex sits above `adjacent` at distance `hypotenuse` from the bottom-left corner and distance `opposite` from the bottom-right corner (forming a right triangle when $\text{adjacent}^2 + \text{opposite}^2 = \text{hypotenuse}^2$, an isosceles triangle when `hypotenuse` equals `opposite`, an equilateral triangle when all three sides are equal, or an overhanging apex when one side leans past the `adjacent` span).
-> - **Triangle inequality rule**: All three side lengths must be positive (`> 0`) and satisfy the strict triangle inequality (`hypotenuse < adjacent + opposite`, `adjacent < hypotenuse + opposite`, and `opposite < hypotenuse + adjacent`). Assigning or resizing side lengths that violate the triangle inequality stops playback with an explicit runtime error ([Chapter 9 §9.7.2](09-execution-model.md#972-runtime-errors-explicit-plain-language-cause)).
+> - **Triangle inequality rule**: All three side lengths must be positive (`> 0`) and satisfy the strict triangle inequality (`hypotenuse < adjacent + opposite`, `adjacent < hypotenuse + opposite`, and `opposite < hypotenuse + adjacent`). Assigning or resizing side lengths that violate the triangle inequality stops playback with an explicit runtime error ([Chapter 9 §9.7.2](09-Execution-Model#972-runtime-errors-explicit-plain-language-cause)).
 > - **Intrinsic `width` / `height` (`rectangle`) vs. Wrapping-Box `size width` / `size height`**: On a `rectangle`, `width` and `height` configure the shape's unrotated sides, whereas `size width` and `size height` on **every** shape report the read-only pixel delta of the axis-aligned wrapping box around the rendered shape (updating automatically when the shape rotates or changes border thickness).
 
 ### oval
@@ -287,7 +287,7 @@ Every newly declared element initializes with these deterministic, theme-indepen
 | `text` | `format` | `normal` | `none text` resets formatting to `normal` |
 | `background` | `color` | `"#38bdf8"` *(shapes)*; `none` *(new `group` & open `path`)* | `none background` makes fill transparent / no fill |
 | `position` | `at (horizontal, vertical)` | `(320, 180)` (`center`) for `shape`; `(0, 0)` (`up left`) for `path`; combined member wrapping-box `anchor` for `group` | `none position` keeps element in memory, **not displayed**, with `size` (`width`, `height`) returning `0` *(use `position at (0, current)` or `(current, 0)` for single-axis zeroing)* |
-| `anchor` | *(direct)* | `center` *(box center; `path` placement aligns local `(0, 0)` to `position` per [Ch. 8 §8.3.3](08-points-and-paths.md#833-default-origin--relative-coordinate-rule))* | `none anchor` resets `anchor` to `center` |
+| `anchor` | *(direct)* | `center` *(box center; `path` placement aligns local `(0, 0)` to `position` per [Ch. 8 §8.3.3](08-Points-and-Paths#833-default-origin--relative-coordinate-rule))* | `none anchor` resets `anchor` to `center` |
 | `orientation` | *(direct)* | `0deg` | *(`none` not applicable; set `orientation 0deg`)* |
 | `square` | `length` | `80` | *(`none` not applicable; must remain `> 0`)* |
 | `rectangle` | `width` / `height` | `width 120`, `height 80` | *(`none` not applicable; must remain `> 0`)* |

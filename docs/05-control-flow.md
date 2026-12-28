@@ -1,6 +1,6 @@
 # 5. Expressions & Control Flow
 
-[← Animations & Transitions](04-animations.md) · [Reference Index](README.md) · [Next: Collections & Activities →](06-collections-and-activities.md)
+[← Animations & Transitions](04-Animations) · [Reference Index](Home) · [Next: Collections & Activities →](06-Collections-and-Activities)
 
 ## Plain-Language Summary
 
@@ -29,7 +29,7 @@ orientation from Dial
 ```
 
 > [!NOTE]
-> `horizontal` and `vertical` are used **exclusively for reading coordinates** via `from` (on `position` or on a `point`). Setting positions always uses `position at ({horizontal}, {vertical})` or a named `point` ([Chapter 3 §3.5](03-shapes-and-properties.md#35-assigning-properties-with-and-have)).
+> `horizontal` and `vertical` are used **exclusively for reading coordinates** via `from` (on `position` or on a `point`). Setting positions always uses `position at ({horizontal}, {vertical})` or a named `point` ([Chapter 3 §3.5](03-Shapes-and-Properties#35-assigning-properties-with-and-have)).
 
 ### When `from` Can Be Omitted
 
@@ -69,7 +69,7 @@ Conditions in `aniproc` read like natural English phrases built around the `is` 
 
 ### Technical Notes: Equality, Type Conversion & Floating-Point Precision
 
-Comparisons preserve `aniproc`'s standard **JavaScript IEEE 754 numeric rules** ([Chapter 2 §2.2](02-types-and-values.md#22-numbers-negatives-decimals--precision-bounds)) and **Automatic Type Conversion Matrix** ([Chapter 2 §2.6](02-types-and-values.md#26-automatic-type-conversion-type-compatibility)):
+Comparisons preserve `aniproc`'s standard **JavaScript IEEE 754 numeric rules** ([Chapter 2 §2.2](02-Types-and-Values#22-numbers-negatives-decimals--precision-bounds)) and **Automatic Type Conversion Matrix** ([Chapter 2 §2.6](02-Types-and-Values#26-automatic-type-conversion-type-compatibility)):
 
 1. **Mixed-type `is` / `is not` checks invoke §2.6 conversions**:
    - **`string` vs. `number`**: Converts the `string` to a `number` using §2.6's numeric-first, character-length fallback rule. Consequently, `"42" is 42` evaluates to `true` (numeric parse), **and `"Hello" is 5` also evaluates to `true`** (because `"Hello"` cannot parse as a number and falls back to its 5-character length). Always compare text variables against quoted string literals (`$Label is "5"` or `$Label is "Hello"`) when testing text content.
@@ -77,10 +77,10 @@ Comparisons preserve `aniproc`'s standard **JavaScript IEEE 754 numeric rules** 
    - **`shape` vs. `point`**: Snapshots the visible shape's active `(horizontal, vertical)` `position` and compares both coordinates (throws a runtime error if the shape has `none position`).
    - **Incompatible mixed types**: Unlisted pairs (such as `$Box is 5` or `$Group is "Title"`) halt playback with an explicit runtime error.
 2. **Same-type `is` / `is not` checks**:
-   - **`number` vs. `number` (IEEE 754 precision)**: Uses exact IEEE 754 double-precision equality (`===`) with no hidden epsilon tolerance. Because binary decimal arithmetic like `operation of 0.1 + 0.2` yields `0.30000000000000004`, exact `is 0.3` checks on calculated decimals can evaluate to `false`—apply `round` ([Chapter 2 §2.5.4](02-types-and-values.md#254-standard-math-calculation-helpers)) or use `is greater than` / `is less than` bounds instead.
+   - **`number` vs. `number` (IEEE 754 precision)**: Uses exact IEEE 754 double-precision equality (`===`) with no hidden epsilon tolerance. Because binary decimal arithmetic like `operation of 0.1 + 0.2` yields `0.30000000000000004`, exact `is 0.3` checks on calculated decimals can evaluate to `false`—apply `round` ([Chapter 2 §2.5.4](02-Types-and-Values#254-standard-math-calculation-helpers)) or use `is greater than` / `is less than` bounds instead.
    - **`string` vs. `string` (including color strings)**: Compares exact case-sensitive characters. Color strings are **not** normalized across formats or capitalization (`"#ff0000"` does not equal `"#FF0000"` or `"rgb(255, 0, 0)"`), so keep a consistent color format when checking colors in `when` / `while`.
    - **`point` vs. `point`**: Evaluates to `true` when both `horizontal` and `vertical` coordinates match.
-   - **`shape`, `group`, `path`, or `set` of the same type**: Checks whether both identifiers reference the exact same object *(for viewport layer checks such as `when Box1 is back from Box2`, see [Chapter 7 §7.1.3](07-hierarchy-and-grouping.md#713-front-and-back-as-shape-properties-with-have-and-conditions))*.
+   - **`shape`, `group`, `path`, or `set` of the same type**: Checks whether both identifiers reference the exact same object *(for viewport layer checks such as `when Box1 is back from Box2`, see [Chapter 7 §7.1.3](07-Hierarchy-and-Grouping#713-front-and-back-as-shape-properties-with-have-and-conditions))*.
 3. **Relational operators (`greater`, `less`, `or equals`) are strictly numeric**:
    - Both operands are evaluated as `number`s via Chapter 2 §2.6 (`number` directly, `string` via numeric parse or character length, `set` via item count). Passing a type that cannot convert to `number` (`shape`, `group`, `point`, or `path`) throws an explicit runtime error.
 
@@ -112,7 +112,7 @@ when position vertical from Box is 10 and position horizontal from Box is 20 the
 
 ## 5.4 Conditional Branching (`when ... then ... else`)
 
-Runs an indented block of instructions when a condition is met, with an optional `else` block when it is not. (`when` and `else` blocks share the script's scope: reassignments with `is` mutate existing variables rather than creating block-local variables; see [Chapter 2 §2.3](02-types-and-values.md#variable-reassignment--scoping-rules-mutation-only-never-local-creation).)
+Runs an indented block of instructions when a condition is met, with an optional `else` block when it is not. (`when` and `else` blocks share the script's scope: reassignments with `is` mutate existing variables rather than creating block-local variables; see [Chapter 2 §2.3](02-Types-and-Values#variable-reassignment--scoping-rules-mutation-only-never-local-creation).)
 
 ### Syntax Pattern
 
@@ -189,10 +189,10 @@ while orientation from Loader is greater or equals than 0
 
 > [!WARNING]
 > **Infinite loops never end on their own (zero-time freeze protection):**
-> Any line written after an infinite `while` block is never reached, so place infinite loops at the end of a script. Always include at least one blocking timed step (a non-`async` animation with duration `> 0` or a positive `wait`) inside an endless loop: if a `while` loop executes more than **`10,000` consecutive zero-time iterations** in a single frame (made only of instant instructions, `async` launches without `wait`, or `in 0 seconds` / `wait 0 seconds`), the engine halts playback safely with an explicit runtime error rather than freezing Obsidian ([Chapter 9 §9.4 & §9.7.2](09-execution-model.md#94-pauses--synchronization-wait)).
+> Any line written after an infinite `while` block is never reached, so place infinite loops at the end of a script. Always include at least one blocking timed step (a non-`async` animation with duration `> 0` or a positive `wait`) inside an endless loop: if a `while` loop executes more than **`10,000` consecutive zero-time iterations** in a single frame (made only of instant instructions, `async` launches without `wait`, or `in 0 seconds` / `wait 0 seconds`), the engine halts playback safely with an explicit runtime error rather than freezing the host application ([Chapter 9 §9.4 & §9.7.2](09-Execution-Model#94-pauses--synchronization-wait)).
 
 > [!TIP]
-> Looking to loop through a list of shapes or values? See `while {Item} in {Collection}` in [Chapter 6: Collections & Activities](06-collections-and-activities.md#62-iterating-over-a-collection-while--in)—the **only** block construct in `aniproc` that creates a local loop variable.
+> Looking to loop through a list of shapes or values? See `while {Item} in {Collection}` in [Chapter 6: Collections & Activities](06-Collections-and-Activities#62-iterating-over-a-collection-while--in)—the **only** block construct in `aniproc` that creates a local loop variable.
 
 ---
 

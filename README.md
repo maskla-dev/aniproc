@@ -1,21 +1,18 @@
-# Aniproc for Obsidian
+# Aniproc (`aniproc-core`)
 
-An Obsidian plugin for illustrating ideas in your notes with **`aniproc`**—a tiny, plain-English language for drawing shapes and describing step-by-step animations.
-
-> [!NOTE]
-> In Reading View, the plugin currently renders ```` ```aniproc ```` fenced code blocks as clean, scrollable blocks while the procedural animation parser and renderer are in active development.
+**`aniproc`** is a tiny, plain-English language for drawing shapes and describing step-by-step procedural animations. This repository contains the **`aniproc-core`** zero-dependency TypeScript interpreter, parser, validator, and geometry engine, alongside the complete `v0.1.0` language specification (`docs/`).
 
 ---
 
 ## Why `aniproc`?
 
-Most animation tools ask you to either learn complex timeline software or write programming code in JavaScript, Go, or Lua. **`aniproc`** takes a different approach: you describe shapes and how they move using everyday English sentences right inside your Markdown notes.
+Most animation tools ask you to either learn complex timeline software or write programming code in JavaScript, Go, or Lua. **`aniproc`** takes a different approach: you describe shapes and how they move using everyday English sentences.
 
 If you can write a checklist, you can read and write `aniproc`.
 
 ### Quick Look
 
-Inside any Obsidian note, wrap your instructions in an `aniproc` code block:
+Wrap your instructions in an `aniproc` code block or pass them directly to `aniproc-core`:
 
 ````markdown
 ```aniproc
@@ -39,14 +36,14 @@ move Sun 40 right in 2 seconds with ease-out
   - [7. Making Decisions & Repeating Steps](#7-making-decisions--repeating-steps)
   - [8. Grouping Shapes & Reusable Actions](#8-grouping-shapes--reusable-actions)
   - [9. Points, Paths & Motion Routes](#9-points-paths--motion-routes)
-- [Technical Language Reference (`docs/`)](#technical-language-reference)
-- [Plugin Development](#plugin-development)
+- [Technical Language Reference (`docs/` Wiki)](#technical-language-reference)
+- [Package Development (`aniproc-core`)](#package-development)
 
 ---
 
 ## The `aniproc` Language Guide
 
-This guide walks through how `aniproc` works in plain language. Whenever you want exact property tables, edge-case rules, or the full list of reserved words, follow the links to the **[Language Reference](docs/README.md)**.
+This guide walks through how `aniproc` works in plain language. Whenever you want exact property tables, edge-case rules, or the full list of reserved words, follow the links to the **[Language Reference Wiki](docs/Home.md)**.
 
 ### 1. The Golden Rule: One Step Per Line
 
@@ -103,7 +100,7 @@ Every shape automatically starts centered at `(320, 180)` (`center`) with a sky-
 
 #### How the canvas measures position, `anchor`, and `size`
 
-- **Responsive `640 × 360` canvas with frame clipping**: Every `aniproc` block draws on a `640 × 360` (`16:9`) logical pixel canvas that scales automatically to fit the width of your Obsidian note, so coordinates look the same on desktop and mobile. Anything moving past the canvas borders is neatly clipped at the frame edge so shapes can glide on and off screen without shifting your surrounding notes.
+- **Responsive `640 × 360` canvas with frame clipping**: Every `aniproc` animation draws on a `640 × 360` (`16:9`) logical pixel canvas that scales automatically to fit its container width, so coordinates look the same on desktop and mobile. Anything moving past the canvas borders is neatly clipped at the frame edge so shapes can glide on and off screen without shifting surrounding content.
 - **Top-left is `(0, 0)` in `(horizontal, vertical)` order**: Coordinates are always written inside parentheses as **`(horizontal, vertical)`**—`0` horizontal is the **left edge**, `0` vertical is the **top edge**, and `position at center` sits at `(320, 180)`.
   - Larger **`horizontal`** numbers (first slot) place a shape further to the **right** (`move ... right` adds to `horizontal`; `move ... left` subtracts from it).
   - Larger **`vertical`** numbers (second slot) place a shape further **down** (`move ... down` adds to `vertical`; `move ... up` subtracts from it toward `0`).
@@ -170,7 +167,7 @@ Planet goes back from Sun
 move Planet 160 left in 2 seconds # Returns behind Sun
 ```
 
-📖 *Full property, geometry & layering specs: [Chapter 3 — Shapes & Properties](docs/03-shapes-and-properties.md) · [Chapter 7 — Visual Hierarchy & Shape Grouping](docs/07-hierarchy-and-grouping.md)*
+📖 *Full property, geometry & layering specs: [Chapter 3 — Shapes & Properties](docs/03-Shapes-and-Properties.md) · [Chapter 7 — Visual Hierarchy & Shape Grouping](docs/07-Hierarchy-and-Grouping.md)*
 
 ---
 
@@ -229,7 +226,7 @@ resize Square1 size width to Banner in 500 milliseconds
 
 *(Trying to match a hidden shape, an empty `group`, a shape property the target doesn't have, or a color set to `none` stops playback with a clear explanation.)*
 
-📖 *Detailed timing & transition specs: [Chapter 4 — Animations & Transitions](docs/04-animations.md)*
+📖 *Detailed timing & transition specs: [Chapter 4 — Animations & Transitions](docs/04-Animations.md)*
 
 ---
 
@@ -270,7 +267,7 @@ CardA contains "Done!"
   - **Before playing (typos & formatting)**: If a line has a typo (such as forgetting quotes around `"#12aabb"` or indenting with spaces instead of `Tab`), `aniproc` catches it right away and shows a short summary with a **how-to-fix tip**.
   - **While playing (missing names or math issues)**: If something goes wrong mid-animation (like moving a shape name that hasn't been created yet or dividing by `0`), playback stops safely and tells you the exact line and reason in plain English—never cryptic code errors.
 
-📖 *Concurrency, `wait`, canvas frame & error rules: [Chapter 9 — Execution Model, Canvas, Playback & Error Handling](docs/09-execution-model.md)*
+📖 *Concurrency, `wait`, canvas frame & error rules: [Chapter 9 — Execution Model, Canvas, Playback & Error Handling](docs/09-Execution-Model.md)*
 
 ---
 
@@ -341,7 +338,7 @@ number LuckySpot is random from -10.5 to 20.5
 > **Incompatible type conversions stop playback with a runtime error.**
 > Any conversion pair not listed above is rejected—for example, trying to use a `shape` directly as text or as a number, turning a number or text into a `shape`, extracting a `point` from a hidden shape (`none position`), or casting a `group` to another type will immediately stop the animation and display an explicit runtime error.
 
-📖 *Precision bounds, all math helpers & type rules: [Chapter 2 — Types, Variables & Built-in Helpers](docs/02-types-and-values.md)*
+📖 *Precision bounds, all math helpers & type rules: [Chapter 2 — Types, Variables & Built-in Helpers](docs/02-Types-and-Values.md)*
 
 ---
 
@@ -388,9 +385,9 @@ while position vertical from Block is greater or equals than ${TopLimit}
 > - **Comparing colors**: Color checks compare the exact text characters (`"#ff0000"` does not match `"#FF0000"` or `"rgb(255, 0, 0)"`), so write colors in one consistent format throughout your script.
 
 > [!CAUTION]
-> Nothing written after a never-ending loop will run, so put it at the end of your animation. Always include a timed animation (without `async`) or a positive `wait` inside such a loop—if a loop repeats more than `10,000` instant steps in a single frame without advancing time, `aniproc` halts playback safely with a friendly error instead of freezing Obsidian.
+> Nothing written after a never-ending loop will run, so put it at the end of your animation. Always include a timed animation (without `async`) or a positive `wait` inside such a loop—if a loop repeats more than `10,000` instant steps in a single frame without advancing time, `aniproc` halts playback safely with a friendly error instead of freezing the host application.
 
-📖 *Full comparison & loop specs: [Chapter 5 — Expressions & Control Flow](docs/05-control-flow.md)*
+📖 *Full comparison & loop specs: [Chapter 5 — Expressions & Control Flow](docs/05-Control-Flow.md)*
 
 ---
 
@@ -454,7 +451,7 @@ do AlignShapes with BoxA, BoxB
 
 If an activity needs no inputs, leave out `with` and just write `do PulseBanner`.
 
-📖 *Collections, composite groups & activity rules: [Chapter 6 — Collections & Activities](docs/06-collections-and-activities.md) · [Chapter 7 — Visual Hierarchy & Shape Grouping](docs/07-hierarchy-and-grouping.md)*
+📖 *Collections, composite groups & activity rules: [Chapter 6 — Collections & Activities](docs/06-Collections-and-Activities.md) · [Chapter 7 — Visual Hierarchy & Shape Grouping](docs/07-Hierarchy-and-Grouping.md)*
 
 ---
 
@@ -499,40 +496,39 @@ shape Orb is circle with background "#38bdf8" color
 move Orb along Trail in 4 seconds with ease-in-out and facing
 ```
 
-📖 *Full point, Bézier path & motion-path specs: [Chapter 8 — Points, Paths & Motion Paths](docs/08-points-and-paths.md)*
+📖 *Full point, Bézier path & motion-path specs: [Chapter 8 — Points, Paths & Motion Paths](docs/08-Points-and-Paths.md)*
 
 ---
 
 ## Technical Language Reference
 
-Detailed technical specifications, exact syntax patterns, built-in default tables, shape geometry rules, and reserved keywords live in the **[`docs/`](docs/README.md)** folder:
+The technical specification in **[`docs/`](docs/Home.md)** is structured flat for direct publishing to a **GitHub Wiki** (including [`Home.md`](docs/Home.md), [`_Sidebar.md`](docs/_Sidebar.md), and [`_Footer.md`](docs/_Footer.md)):
 
 | Reference Chapter | What It Covers |
 | :--- | :--- |
-| **[Reference Overview & Notation](docs/README.md)** | Grammar notation (`{}`, `\|`, `[]`, `,`) and specification layout |
-| **[1. Lexical Structure & Formatting](docs/01-lexical-structure.md)** | Line rules, tab-only indentation, case sensitivity, initial-uppercase `[A-Z]` identifiers, literals, and `#` comments |
-| **[2. Types, Variables & Built-in Helpers](docs/02-types-and-values.md)** | Core types, `is` mutation, `$Var` / `${Var}` substitution, math/string helpers, and the type compatibility matrix |
-| **[3. Shapes & Properties](docs/03-shapes-and-properties.md)** | Top-left `(0, 0)` coordinates, `position at (h, v)`, `up`/`down` compass indicators, `current`, `anchor`, wrapping-box `size`, 5 shapes (SSS `triangle`), `with`/`have`, `none`, and built-in defaults |
-| **[4. Animations & Transitions](docs/04-animations.md)** | `move`, `resize`, `rotate`, `recolor`, duration units, curves, `pivot at`, and `to` / `offset` |
-| **[5. Expressions & Control Flow](docs/05-control-flow.md)** | Property lookups with `from`, comparisons & type/float notes, `and`/`or`/`not`, `when`, and `while` |
-| **[6. Collections & Activities](docs/06-collections-and-activities.md)** | 1-based `set` collections, `add`/`remove`, indexing, `while ... in` local items, and pass-by-reference `activity` / `do` routines |
-| **[7. Visual Hierarchy & Shape Grouping](docs/07-hierarchy-and-grouping.md)** | Overlap ordering (`front`, `back`, `goes`), composite `group` objects (hidden when empty), container-only styling, and anchor-pivoted motion |
-| **[8. Points, Paths & Motion Paths](docs/08-points-and-paths.md)** | Parenthesized `(horizontal, vertical)` `point` type, `up`/`down` compass indicators, `current`, general `percent` unit, Bézier/line `path` blocks, `draw`/`erase`, and `move ... along` |
-| **[9. Execution Model, Canvas, Playback & Error Handling](docs/09-execution-model.md)** | Sequential playback, `async` queues, `wait` / `wait async`, `640 × 360` clipped canvas, Play/Pause & Stop, and error tips |
-| **[10. Keywords & Grammar Reference](docs/10-keywords-and-grammar.md)** | Complete 81-keyword catalog and consolidated syntax cheat sheet |
-
-Draft designs for upcoming language releases live in `docs/proposals/`:
-- **[Line Connectors *(Future Release)*](docs/proposals/line-connectors.md)** — Live shape-to-shape `connector` lines (`line`, `elbow`, `curve`), wrapping-box anchors, and arrowheads.
+| **[Wiki Home & Notation](docs/Home.md)** | Grammar notation (`{}`, `\|`, `[]`, `,`) and specification layout |
+| **[1. Lexical Structure & Formatting](docs/01-Lexical-Structure.md)** | Line rules, tab-only indentation, case sensitivity, initial-uppercase `[A-Z]` identifiers, literals, and `#` comments |
+| **[2. Types, Variables & Built-in Helpers](docs/02-Types-and-Values.md)** | Core types, `is` mutation, `$Var` / `${Var}` substitution, math/string helpers, and the type compatibility matrix |
+| **[3. Shapes & Properties](docs/03-Shapes-and-Properties.md)** | Top-left `(0, 0)` coordinates, `position at (h, v)`, `up`/`down` compass indicators, `current`, `anchor`, wrapping-box `size`, 5 shapes (SSS `triangle`), `with`/`have`, `none`, and built-in defaults |
+| **[4. Animations & Transitions](docs/04-Animations.md)** | `move`, `resize`, `rotate`, `recolor`, duration units, curves, `pivot at`, and `to` / `offset` |
+| **[5. Expressions & Control Flow](docs/05-Control-Flow.md)** | Property lookups with `from`, comparisons & type/float notes, `and`/`or`/`not`, `when`, and `while` |
+| **[6. Collections & Activities](docs/06-Collections-and-Activities.md)** | 1-based `set` collections, `add`/`remove`, indexing, `while ... in` local items, and pass-by-reference `activity` / `do` routines |
+| **[7. Visual Hierarchy & Shape Grouping](docs/07-Hierarchy-and-Grouping.md)** | Overlap ordering (`front`, `back`, `goes`), composite `group` objects (hidden when empty), container-only styling, and anchor-pivoted motion |
+| **[8. Points, Paths & Motion Paths](docs/08-Points-and-Paths.md)** | Parenthesized `(horizontal, vertical)` `point` type, `up`/`down` compass indicators, `current`, general `percent` unit, Bézier/line `path` blocks, `draw`/`erase`, and `move ... along` |
+| **[9. Execution Model, Canvas, Playback & Error Handling](docs/09-Execution-Model.md)** | Sequential playback, 7-channel `async` queues, `wait` / `wait async`, `640 × 360` clipped canvas, Play/Pause & Stop, and error tips |
+| **[10. Keywords & Grammar Reference](docs/10-Keywords-and-Grammar.md)** | Complete 81-keyword catalog and consolidated syntax cheat sheet |
+| **[Specification Review](docs/Specification-Review.md)** | Complete audit log of all 24 implemented resolutions (**C1–C10**, **F1–F14**) and optional simplifications (**S1–S5**) |
+| **[Proposal: Line Connectors *(Future Release)*](docs/Proposal-Line-Connectors.md)** | Live shape-to-shape `connector` lines (`line`, `elbow`, `curve`), wrapping-box anchors, and arrowheads |
 
 ---
 
-## Plugin Development
+## Package Development
 
-To work on the Obsidian plugin locally:
+`aniproc-core` is designed as a **zero-dependency, host-agnostic ES2022 TypeScript package** (no DOM or Node.js runtime dependencies) that can be shared across any host viewer or editor integration.
 
 | Command | Description |
 | :--- | :--- |
 | `npm install` | Install development dependencies |
-| `npm run dev` | Run esbuild in watch mode for local Obsidian testing |
-| `npm run build` | Type-check and create a production build |
-| `npm run lint` | Run ESLint checks across the repository |
+| `npm run typecheck` | Run TypeScript strict type-checking (`tsc --noEmit`) |
+| `npm run build` | Emit ES module output and `.d.ts` declarations to `dist/` |
+| `npm run lint` | Run ESLint checks across `src/` |

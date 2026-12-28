@@ -1,6 +1,6 @@
 # 6. Collections & Activities
 
-[← Expressions & Control Flow](05-control-flow.md) · [Reference Index](README.md) · [Next: Visual Hierarchy & Shape Grouping →](07-hierarchy-and-grouping.md)
+[← Expressions & Control Flow](05-Control-Flow) · [Reference Index](Home) · [Next: Visual Hierarchy & Shape Grouping →](07-Hierarchy-and-Grouping)
 
 ## Plain-Language Summary
 
@@ -10,7 +10,7 @@ When an illustration involves several shapes doing similar things, **Collections
 
 ## 6.1 Collections (`set ... of`)
 
-A `set` groups multiple existing shapes, strings, or numbers under one initial-uppercase identifier so you can step through them one by one. Elements in a `set` are stored and accessed **by reference** (see Section 6.5). *(If you instead want multiple shapes locked together so they move, rotate, and resize as one combined shape, use `group` in [Chapter 7](07-hierarchy-and-grouping.md#72-shape-grouping-group).)*
+A `set` groups multiple existing shapes, strings, or numbers under one initial-uppercase identifier so you can step through them one by one. Elements in a `set` are stored and accessed **by reference** (see Section 6.5). *(If you instead want multiple shapes locked together so they move, rotate, and resize as one combined shape, use `group` in [Chapter 7](07-Hierarchy-and-Grouping#72-shape-grouping-group).)*
 
 ### Syntax Pattern
 
@@ -81,7 +81,7 @@ remove {item} from {SetIdentifier}
 
 - **`add`** appends `{item}` (by reference when `{item}` is a variable) to the end of the collection.
 - **`remove`** removes the **first matching occurrence** of `{item}` (from 1-based index `1` onward) from the collection. The underlying element itself (for example, a shape) still exists and stays on screen; it is only no longer part of `{SetIdentifier}`.
-- **Missing item throws a runtime error**: Attempting to `remove` an item that is **not currently present** in `{SetIdentifier}` immediately halts playback with an explicit runtime error ([Chapter 9 §9.7.2](09-execution-model.md#972-runtime-errors-explicit-plain-language-cause)).
+- **Missing item throws a runtime error**: Attempting to `remove` an item that is **not currently present** in `{SetIdentifier}` immediately halts playback with an explicit runtime error ([Chapter 9 §9.7.2](09-Execution-Model#972-runtime-errors-explicit-plain-language-cause)).
 
 ### Example
 
@@ -105,8 +105,8 @@ Each item in a collection has a **1-based** numbered position (its **index**, st
 item {index} from {SetIdentifier} is {newItem}
 ```
 
-- **1-based indexing**: Position `1` is the first item, `2` is the second item, and `N` is the last item *(when converting a `point` to a `set` per [Chapter 2 §2.6](02-types-and-values.md#26-automatic-type-conversion-type-compatibility), item `1` is `horizontal` and item `2` is `vertical`)*.
-- **Out-of-range runtime error**: `{index}` (a number literal or numeric `$Var`) must evaluate to a whole integer satisfying `1 ≤ index ≤ N`. Any index `< 1` (including `0` and negative numbers), `> N` (including accessing an empty `set`), or fractional non-integer (`1.5`) stops playback with an explicit **runtime error** ([Chapter 9 §9.7.2](09-execution-model.md#972-runtime-errors-explicit-plain-language-cause)).
+- **1-based indexing**: Position `1` is the first item, `2` is the second item, and `N` is the last item *(when converting a `point` to a `set` per [Chapter 2 §2.6](02-Types-and-Values#26-automatic-type-conversion-type-compatibility), item `1` is `horizontal` and item `2` is `vertical`)*.
+- **Out-of-range runtime error**: `{index}` (a number literal or numeric `$Var`) must evaluate to a whole integer satisfying `1 ≤ index ≤ N`. Any index `< 1` (including `0` and negative numbers), `> N` (including accessing an empty `set`), or fractional non-integer (`1.5`) stops playback with an explicit **runtime error** ([Chapter 9 §9.7.2](09-Execution-Model#972-runtime-errors-explicit-plain-language-cause)).
 - **Reference binding & mutability (Section 6.5)**: Prefixing `{Identifier}` with a type keyword at top level declares a variable bound **by reference** to the retrieved collection item (never a detached copy); omitting the type keyword mutates an existing variable binding. `item {index} from {SetIdentifier} is {newItem}` mutates `{SetIdentifier}` in place at position `{index}`.
 
 ### Example
@@ -193,7 +193,7 @@ do AdvanceStep with CustomNumber, TargetSpot
 ### Nested & Recursive Activities
 
 - An `activity` can call another activity with `do`, and it can also call **itself** (recursion).
-- The maximum depth of nested calls follows the **default JavaScript engine call-stack limit**. The limit depends on the engine running Obsidian and is not a fixed number. Exceeding it stops the animation with an error.
+- The maximum depth of nested calls follows the **default JavaScript engine call-stack limit**. The limit depends on the host JavaScript runtime and is not a fixed number. Exceeding it stops the animation with an error.
 
 > [!WARNING]
 > A recursive activity needs a `when` condition that eventually stops calling itself (for example, mutating a pass-by-reference counter until it reaches a limit). Without one, it keeps nesting calls until it reaches the call-stack limit and the animation stops with an error.

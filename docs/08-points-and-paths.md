@@ -1,6 +1,6 @@
 # 8. Points, Paths & Motion Paths
 
-[← Visual Hierarchy & Shape Grouping](07-hierarchy-and-grouping.md) · [Reference Index](README.md) · [Next: Execution Model, Canvas, Playback & Error Handling →](09-execution-model.md)
+[← Visual Hierarchy & Shape Grouping](07-Hierarchy-and-Grouping) · [Reference Index](Home) · [Next: Execution Model, Canvas, Playback & Error Handling →](09-Execution-Model)
 
 ## Plain-Language Summary
 
@@ -32,16 +32,16 @@ PeakControl is (current, 40)
 
 - **Pure `(horizontal, vertical)` tuple storage & mandatory parentheses**:
   - A `point` stores **only raw numeric `(horizontal, vertical)` coordinates**—never hidden coordinate-space metadata. Initializing or reassigning a `point` from a compass indicator (`point CenterSpot is center`) or a `shape` (`shape` → `point`) immediately resolves to those numeric coordinates (`(320, 180)`).
-  - The first value is always **`horizontal`** (`0` at the left edge, growing rightward) and the second value is always **`vertical`** (`0` at the top edge, growing downward), matching the `640 × 360` canvas ([Chapter 3 §3.3](03-shapes-and-properties.md#33-graphical-representation-canvas-coordinates-anchors--wrapping-box-size)).
+  - The first value is always **`horizontal`** (`0` at the left edge, growing rightward) and the second value is always **`vertical`** (`0` at the top edge, growing downward), matching the `640 × 360` canvas ([Chapter 3 §3.3](03-Shapes-and-Properties#33-graphical-representation-canvas-coordinates-anchors--wrapping-box-size)).
   - Parentheses `(...)` are **always required** on coordinate pair literals—both in `point` declarations and inline after `position at`, `start at`, `line to`, `curve to`, `via`, and `pivot at`.
 - **Preserving an axis with `current`**:
   - Writing `current` in either slot of `(horizontal, vertical)` leaves that coordinate unchanged (for example, `Box have position at (current, 50)` updates only the vertical coordinate to `50`, and `PeakControl is (200, current)` updates only the horizontal coordinate to `200`; on a brand-new `point`, `current` defaults to `0`).
 - **Reading coordinates (`horizontal` and `vertical` are property-access only)**:
   - `horizontal` and `vertical` are never used when declaring or setting points/positions; they are reserved strictly for reading coordinates via `from` (`horizontal from {PointId}`, `vertical from {PointId}`, `position horizontal from {ShapeId}`, `position vertical from {ShapeId}`).
 - **Animating points & live `path` deformation**:
-  - Smoothly translate a point over time with `[async] move {PointId} {amount} {direction} [in {time} {unit}] [with {curve}]` (where `{amount}` accepts logical pixels or canvas-axis `percent`). Because `point` variables mutate by reference ([Chapter 6 §6.5](06-collections-and-activities.md#65-activities-activity-and-do)), animating or reassigning `{PointId}` dynamically deforms any `path` step bound to `{PointId}` on every frame (Section 8.3.2).
-- **Automatic type compatibility**: Follows [Chapter 2 §2.6](02-types-and-values.md#26-automatic-type-conversion-type-compatibility) (`shape` → `point` snapshots active `(horizontal, vertical)` `position`; `point` → `set` splits into 1-based `[horizontal, vertical]`; `point` → `string` formats as `"({horizontal}, {vertical})"`).
-- **Canvas compass indicators**: A `point` or `position at` target also accepts any single or space-separated pair from `up`, `center`, `down`, `left`, `right` (such as `center`, `up left`, `down right`; contradictory same-axis pairs like `up down` or `left right` are rejected—see [Chapter 3 §3.3](03-shapes-and-properties.md#canvas-compass-indicators--unified-space-separated-pairs-position-at-and-anchor)).
+  - Smoothly translate a point over time with `[async] move {PointId} {amount} {direction} [in {time} {unit}] [with {curve}]` (where `{amount}` accepts logical pixels or canvas-axis `percent`). Because `point` variables mutate by reference ([Chapter 6 §6.5](06-Collections-and-Activities#65-activities-activity-and-do)), animating or reassigning `{PointId}` dynamically deforms any `path` step bound to `{PointId}` on every frame (Section 8.3.2).
+- **Automatic type compatibility**: Follows [Chapter 2 §2.6](02-Types-and-Values#26-automatic-type-conversion-type-compatibility) (`shape` → `point` snapshots active `(horizontal, vertical)` `position`; `point` → `set` splits into 1-based `[horizontal, vertical]`; `point` → `string` formats as `"({horizontal}, {vertical})"`).
+- **Canvas compass indicators**: A `point` or `position at` target also accepts any single or space-separated pair from `up`, `center`, `down`, `left`, `right` (such as `center`, `up left`, `down right`; contradictory same-axis pairs like `up down` or `left right` are rejected—see [Chapter 3 §3.3](03-Shapes-and-Properties#canvas-compass-indicators--unified-space-separated-pairs-position-at-and-anchor)).
 - **Where points are used**:
   - Element placement (`shape Orb is circle with position at OriginSpot`, `Orb have position at up right`, `Orb have position at (120, 80)`, or `move Orb to FinishSpot`).
   - Inside `path` steps (`start at`, `line to`, `curve to`, `via`) and `resize` pivots (`with pivot at (40, 20)` or `with pivot at up left`).
@@ -57,8 +57,8 @@ PeakControl is (current, 40)
 | Context | Meaning of `{n} percent` | Example |
 | :--- | :--- | :--- |
 | **Canvas positions, `point`s & local `path` `(h, v)` steps** | Percentage of the `640 × 360` canvas horizontal (`(n / 100) * 640`) or vertical (`(n / 100) * 360`) span | `point MidCanvas is (50 percent, 50 percent)`<br>`line to (50 percent, 0)` |
-| **`move` distances & `offset` modifiers** | Percentage of the corresponding `640 × 360` canvas axis (`left`/`right` against `640`; `up`/`down` against `360`; [Chapter 4 §4.2.1 & §4.5](04-animations.md#421-moving-shapes-move)) | `move Box 25 percent right`<br>`move A to B with 10 percent up offset` |
-| **`resize` scale factors** | Strictly positive proportional scale multiplier (`n / 100 > 0`; [Chapter 4 §4.2.2](04-animations.md#422-resizing-shapes-resize)) | `resize Box size 150 percent in 1 seconds with ease` |
+| **`move` distances & `offset` modifiers** | Percentage of the corresponding `640 × 360` canvas axis (`left`/`right` against `640`; `up`/`down` against `360`; [Chapter 4 §4.2.1 & §4.5](04-Animations#421-moving-shapes-move)) | `move Box 25 percent right`<br>`move A to B with 10 percent up offset` |
+| **`resize` scale factors** | Strictly positive proportional scale multiplier (`n / 100 > 0`; [Chapter 4 §4.2.2](04-Animations#422-resizing-shapes-resize)) | `resize Box size 150 percent in 1 seconds with ease` |
 | **Motion paths (`move ... along`)** | Percentage of total path arc `length` from start (`0 percent`) to end (`100 percent`) | `move Orb along Trail from 25 percent to 75 percent in 2 seconds` |
 
 > [!WARNING]
@@ -122,8 +122,8 @@ Each `{target}`, `{c1}`, or `{c2}` accepts:
 
 > [!NOTE]
 > **Live `point` References vs. Creation-Time Canvas Landmark Snapshots (`shape` Targets & Compass Words):**
-> - **Named `point` variables (`PointId` / `$PointParam`) are live local references**: Referencing `C1` or `EndSpot` binds to that `point` variable by reference ([Chapter 6 §6.5](06-collections-and-activities.md#65-activities-activity-and-do)). Mutating `C1` later (`move C1 40 up` or `C1 is (current, 20)`) dynamically reshapes the `path` and updates its read-only `size` and arc `length` on every frame. Because a `point` stores raw `(h, v)` numbers rather than a landmark tag, `point P is center` stores `(320, 180)`—so inside `path Trail with position at (40, 40)`, `line to P` draws to local offset `(320, 180)` (canvas `(360, 220)`).
-> - **Direct `shape` targets & lowercase compass keywords are creation-time canvas snapshots**: Writing a `shape` (`line to Box1`) or a lowercase compass word (`line to center`, `curve to down right via up`) directly in a `path` step resolves its absolute `640 × 360` canvas coordinate **once** when the `path` is created and subtracts the path's `position` (`canvasLandmarkPos - pathPosition`, throwing a runtime error if `Box1` has `none position`)—so `line to center` always reaches canvas `(320, 180)` and `line to Box1` lands where `Box1` stood at `path` creation. Moving `Box1` later does **not** deform the `path` *(live shape-to-shape tracking belongs exclusively to [Line Connectors (`connector`)](proposals/line-connectors.md))*.
+> - **Named `point` variables (`PointId` / `$PointParam`) are live local references**: Referencing `C1` or `EndSpot` binds to that `point` variable by reference ([Chapter 6 §6.5](06-Collections-and-Activities#65-activities-activity-and-do)). Mutating `C1` later (`move C1 40 up` or `C1 is (current, 20)`) dynamically reshapes the `path` and updates its read-only `size` and arc `length` on every frame. Because a `point` stores raw `(h, v)` numbers rather than a landmark tag, `point P is center` stores `(320, 180)`—so inside `path Trail with position at (40, 40)`, `line to P` draws to local offset `(320, 180)` (canvas `(360, 220)`).
+> - **Direct `shape` targets & lowercase compass keywords are creation-time canvas snapshots**: Writing a `shape` (`line to Box1`) or a lowercase compass word (`line to center`, `curve to down right via up`) directly in a `path` step resolves its absolute `640 × 360` canvas coordinate **once** when the `path` is created and subtracts the path's `position` (`canvasLandmarkPos - pathPosition`, throwing a runtime error if `Box1` has `none position`)—so `line to center` always reaches canvas `(320, 180)` and `line to Box1` lands where `Box1` stood at `path` creation. Moving `Box1` later does **not** deform the `path` *(live shape-to-shape tracking belongs exclusively to [Line Connectors (`connector`)](Proposal-Line-Connectors))*.
 
 > [!TIP]
 > `via` reads as "passing near", explaining Bézier control points naturally without vector-math jargon—and because inline points are enclosed in parentheses `(h, v)`, `via (230, 0) and (280, 0)` separates the two control points cleanly without any ambiguity.
@@ -149,7 +149,7 @@ Static stroke visibility on a `path` is controlled directly through its **`borde
 | `border color`, `border weight` | Editable | Controls static stroke display, color, and thickness. Setting `none border` hides the stroke (for example, to use the path purely as an invisible motion guide). |
 | `border style` | Editable | `solid \| dashed \| dotted` (default `solid`). |
 | `background color` | Editable | **Requires `close`**. Fills the interior of a closed path. On an open path (without `close`), `background color` has no visual effect. |
-| `position at`, `anchor`, `orientation` | Editable | Translates (default `position at up left` `(0, 0)` with local `(0, 0)` aligned to `position`), sets transform `anchor`, or rotates the entire path; also supports `front`, `back`, and `goes` layering ([Chapter 7](07-hierarchy-and-grouping.md)). |
+| `position at`, `anchor`, `orientation` | Editable | Translates (default `position at up left` `(0, 0)` with local `(0, 0)` aligned to `position`), sets transform `anchor`, or rotates the entire path; also supports `front`, `back`, and `goes` layering ([Chapter 7](07-Hierarchy-and-Grouping)). |
 | `size` (`width`, `height`) | **Read-only** | Standard wrapping bounding box: pixel delta between the path's first and last rendered horizontal and vertical pixels (`0` when hidden via `none position`). |
 | `length` | **Read-only** | Total arc length along all segments of the path (distinct from `size width` / `size height`). |
 
@@ -176,7 +176,7 @@ Every `path` tracks an internal **stroke reveal state** (`0 percent` hidden to `
 - **`erase {PathId}`**: Progressively retracts the path's stroke down to **`0 percent` and leaves it hidden** when the animation ends, while **preserving its `border color`, `border weight`, and `border style`** so a subsequent `draw {PathId}` can reveal it again in the same style.
 - **`draw {PathId}`**: Progressively reveals the path's stroke up to **`100 percent` in its `border` style and leaves it visible** when the animation ends. (If `none border` was explicitly set, `draw` renders using the default border style unless a `border color` is assigned.)
 - **Disabling stroke completely (`none border`)**: `{PathId} have none border` removes the border stroke styling altogether (for example, when using a path permanently as an invisible motion guide).
-- **Other animations & queueing**: `move`, `rotate`, `resize` (on `size`), and `recolor` (`border` or `background`) work the same way as on shapes. Multiple `draw` / `erase` calls on the same path stack sequentially in the path's stroke-reveal queue ([Chapter 9 §9.3](09-execution-model.md#93-per-property-execution-stack-queueing-rule)) while running in parallel with `async move` or `async rotate`.
+- **Other animations & queueing**: `move`, `rotate`, `resize` (on `size`), and `recolor` (`border` or `background`) work the same way as on shapes. Multiple `draw` / `erase` calls on the same path stack sequentially in the path's stroke-reveal queue ([Chapter 9 §9.3](09-Execution-Model#93-per-property-execution-stack-queueing-rule)) while running in parallel with `async move` or `async rotate`.
 
 ```aniproc
 # Start hidden while keeping green border styling ready, then reveal and later erase
@@ -222,7 +222,7 @@ move Marker along Trail from 0 percent to 50 percent in 3 seconds with ease-out
 
 ### Execution, Deformation & Edge-Case Rules
 
-- **Queueing**: `move ... along` animates `position`, so it participates in the [per-property execution stack](09-execution-model.md#93-per-property-execution-stack-queueing-rule): it queues behind active `position` animations on the same shape or group, while running in parallel with `async recolor` or `async resize`. Adding `facing` also animates `orientation` (updating the element's rendered `size` wrapping box as it turns) and **queues against `rotate`** on the same target.
+- **Queueing**: `move ... along` animates `position`, so it participates in the [per-property execution stack](09-Execution-Model#93-per-property-execution-stack-queueing-rule): it queues behind active `position` animations on the same shape or group, while running in parallel with `async recolor` or `async resize`. Adding `facing` also animates `orientation` (updating the element's rendered `size` wrapping box as it turns) and **queues against `rotate`** on the same target.
 - **Path transform applied first**: The path's own `position`, `anchor`, and `orientation` are applied first so the moving element follows the path where it currently sits on the canvas.
 - **Live `point` deformation mid-travel**: Travel progress is parameterized by normalized arc-length fraction (`0 percent` to `100 percent`) against `{PathId}`'s current-frame geometry. Whenever a live-bound `point` control point or vertex mutates during `move ... along`, `{PathId}`'s arc-length lookup table resamples for that frame and `{TargetId}` smoothly tracks that current-frame percentage along the deformed curve.
 - **Zero-length paths (`length == 0`)**: Every valid `path` contains at least one segment by syntax. If all segment endpoints coincide so total arc `length` is `0`, `move {TargetId} along {PathId}` holds `{TargetId}` at that single path coordinate (plus any `offset`) for the duration without dividing by zero, and leaves `{TargetId}`'s `orientation` unchanged even when `facing` is specified (since a zero-length path has no tangent vector).

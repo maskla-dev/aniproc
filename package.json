@@ -1,37 +1,48 @@
 {
-  "name": "aniproc-obsidian",
+  "name": "aniproc-core",
   "version": "0.1.0",
-  "description": "Procedural Animations fenced code blocks as readable code",
+  "description": "Zero-dependency core interpreter, parser, validator, and geometry engine for the Aniproc procedural animation language.",
   "keywords": [
-    "obisian"
+    "aniproc",
+    "animation",
+    "dsl",
+    "interpreter",
+    "parser",
+    "procedural-animation"
   ],
-  "homepage": "https://github.com/maskla-dev/aniproc-obsidian#readme",
+  "homepage": "https://github.com/maskla-dev/aniproc-core#readme",
   "bugs": {
-    "url": "https://github.com/maskla-dev/aniproc-obsidian/issues"
+    "url": "https://github.com/maskla-dev/aniproc-core/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/maskla-dev/aniproc-obsidian.git"
+    "url": "git+https://github.com/maskla-dev/aniproc-core.git"
   },
   "license": "MIT",
   "author": "Luis Antonio Montoya Morales",
   "type": "module",
-  "main": "src/main.js",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "dev": "node esbuild.config.mjs",
-    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-    "version": "node version-bump.mjs && git add manifest.json versions.json",
-    "lint": "eslint ."
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "lint": "eslint src"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
     "@types/node": "^22.15.17",
-    "esbuild": "0.25.5",
+    "esbuild": "^0.25.5",
     "eslint": "^9.39.4",
-    "eslint-plugin-obsidianmd": "^0.4.0",
     "globals": "^17.6.0",
-    "jiti": "^2.6.1",
-    "obsidian": "latest",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.59.1"
   }

@@ -1,6 +1,6 @@
 # 7. Visual Hierarchy & Shape Grouping
 
-[← Collections & Activities](06-collections-and-activities.md) · [Reference Index](README.md) · [Next: Points, Paths & Motion Paths →](08-points-and-paths.md)
+[← Collections & Activities](06-Collections-and-Activities) · [Reference Index](Home) · [Next: Points, Paths & Motion Paths →](08-Points-and-Paths)
 
 ## Plain-Language Summary
 
@@ -91,7 +91,7 @@ when MyShape1 is back from MyShape2 then
 
 ### 7.2.1 `group` vs. `set`
 
-`aniproc` provides both `set` ([Chapter 6](06-collections-and-activities.md)) and `group` for different purposes:
+`aniproc` provides both `set` ([Chapter 6](06-Collections-and-Activities)) and `group` for different purposes:
 
 | Feature | `set` (Collection) | `group` (Composite Shape) |
 | :--- | :--- | :--- |
@@ -134,17 +134,17 @@ move Car 80 right in 1 seconds # Trailer stays behind at its current canvas spot
 #### Membership & Empty-Group Visibility Rules
 
 - **`add {Member} to {GroupId}`**: Joins `{Member}` into `{GroupId}` at its current canvas position (placed at the front of the group's internal draw order) and recomputes the group's combined wrapping-box `size`.
-- **`remove {Member} from {GroupId}`**: Detaches `{Member}` back into the top-level viewport at its current rendered canvas position and orientation; the detached shape remains visible on screen and no longer moves with `{GroupId}`. Attempting to `remove` an element that is not currently a member of `{GroupId}` throws an explicit runtime error ([Chapter 9 §9.7.2](09-execution-model.md#972-runtime-errors-explicit-plain-language-cause)).
+- **`remove {Member} from {GroupId}`**: Detaches `{Member}` back into the top-level viewport at its current rendered canvas position and orientation; the detached shape remains visible on screen and no longer moves with `{GroupId}`. Attempting to `remove` an element that is not currently a member of `{GroupId}` throws an explicit runtime error ([Chapter 9 §9.7.2](09-Execution-Model#972-runtime-errors-explicit-plain-language-cause)).
 - **Empty groups are not displayed**: If all members are detached from `{GroupId}` via `remove` (leaving zero members—or if every remaining member inside the group is hidden via `none position`), **the `group` is not displayed on the canvas** (including any outer container `border`, `background`, or `contains` caption). While empty, `size width` and `size height` both return `0`, and the group object remains in memory (retaining its configured styles, `anchor`, `orientation`, and last `position`) so attaching a visible member later with `add {Member} to {GroupId}` displays the group again.
 - **Single-parent rule**: A shape (or child `group`) may belong to at most one parent `group` at a time. Adding a shape that already belongs to another group without removing it first throws an explicit runtime error.
 - **Nesting allowed**: One `group` can include another `group` as a member (e.g., `group Wheels of WheelLeft, WheelRight` followed by `group Car of Cabin, Wheels`).
-- **No implicit type casting**: A `group` never casts automatically to or from other types (see [Chapter 2 §2.6](02-types-and-values.md#26-automatic-type-conversion-type-compatibility)); attempting to cast a `group` throws an explicit runtime error.
+- **No implicit type casting**: A `group` never casts automatically to or from other types (see [Chapter 2 §2.6](02-Types-and-Values#26-automatic-type-conversion-type-compatibility)); attempting to cast a `group` throws an explicit runtime error.
 
 ---
 
 ### 7.2.3 Coordinates, `anchor`, & Wrapping-Box `size` of a Group
 
-A `group` follows the exact same [top-left `(0, 0)` coordinate, `anchor`, and pixel-delta `size` rules](03-shapes-and-properties.md#33-graphical-representation-canvas-coordinates-anchors--wrapping-box-size) as any shape:
+A `group` follows the exact same [top-left `(0, 0)` coordinate, `anchor`, and pixel-delta `size` rules](03-Shapes-and-Properties#33-graphical-representation-canvas-coordinates-anchors--wrapping-box-size) as any shape:
 
 - **Wrapping box (`size width` and `size height`, read-only)**:
   - `size width` is the horizontal pixel delta from the **leftmost rendered pixel** across the group container and all visible members to the **rightmost rendered pixel**.
@@ -175,7 +175,7 @@ recolor Car border "#38bdf8" in 1 seconds
 
 ### 7.2.5 Animating a Group Together (Pivots Around Group `anchor` by Default)
 
-Every shape animation instruction works directly on a `group`, including `async` concurrency and the [per-property execution stack](09-execution-model.md#93-per-property-execution-stack-queueing-rule).
+Every shape animation instruction works directly on a `group`, including `async` concurrency and the [per-property execution stack](09-Execution-Model#93-per-property-execution-stack-queueing-rule).
 
 > [!IMPORTANT]
 > **Group Pivot Rule:**
@@ -183,7 +183,7 @@ Every shape animation instruction works directly on a `group`, including `async`
 
 | Instruction on `{Group}` | Group Behavior |
 | :--- | :--- |
-| `move {Group} ...` | Translates the container box and all members together by the same delta (or `to {Target}` / `along {Path}`; see [Chapter 8 §8.5](08-points-and-paths.md#85-motion-paths-move--along)). |
+| `move {Group} ...` | Translates the container box and all members together by the same delta (or `to {Target}` / `along {Path}`; see [Chapter 8 §8.5](08-Points-and-Paths#85-motion-paths-move--along)). |
 | `rotate {Group} ...` | Rotates the entire arrangement as a rigid unit **around the group's `anchor`**, updating member positions, member orientations, and the group's wrapping-box `size`. |
 | `resize {Group} size ...` | Scales the container box, member dimensions, and relative member offsets proportionally around the group's `anchor` (or around `{pivot}` when `with pivot at {pivot}` is specified). |
 | `recolor {Group} {background \| border \| text} ...` | Smoothly transitions the color of the **group's outer container box only** (does not alter member colors). |

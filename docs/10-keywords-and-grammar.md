@@ -1,6 +1,6 @@
 # 10. Keywords & Grammar Reference
 
-[← Execution Model, Canvas, Playback & Error Handling](09-execution-model.md) · [Reference Index](README.md) · [Language Guide →](../README.md)
+[← Execution Model, Canvas, Playback & Error Handling](09-Execution-Model) · [Reference Index](Home) · [Wiki Home →](Home)
 
 ## Plain-Language Summary
 
@@ -10,7 +10,7 @@ This chapter collects every reserved word in `aniproc` alongside a compact cheat
 
 ## 10.1 Keyword & Identifier Rules
 
-- **Case-separated namespaces**: Built-in keywords (Section 10.2) and contextual syntax words (Section 10.3) are strictly **lowercase**, whereas **every user-defined identifier must begin with an uppercase letter (`[A-Z][A-Za-z0-9_]*`)** ([Chapter 1 §1.4](01-lexical-structure.md#14-identifiers-custom-names)).
+- **Case-separated namespaces**: Built-in keywords (Section 10.2) and contextual syntax words (Section 10.3) are strictly **lowercase**, whereas **every user-defined identifier must begin with an uppercase letter (`[A-Z][A-Za-z0-9_]*`)** ([Chapter 1 §1.4](01-Lexical-Structure#14-identifiers-custom-names)).
   - Example: `square`, `is`, `size`, and `min` are built-in lowercase syntax words, while `Square`, `Is`, `Size`, and `Min` are valid user-defined identifiers that never collide with keywords.
 - **Contextual phrasing**: Many keywords act as natural-language connectors (`is`, `in`, `with`, `from`, `to`, `of`, `at`) whose role is determined by the surrounding instruction.
 

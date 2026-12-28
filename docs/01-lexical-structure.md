@@ -1,6 +1,6 @@
 # 1. Lexical Structure & Formatting
 
-[← Back to Reference Index](README.md) · [Language Guide](../README.md) · [Next: Types, Variables & Helpers →](02-types-and-values.md)
+[← Back to Reference Index](Home) · [Next: Types, Variables & Helpers →](02-Types-and-Values)
 
 ## Plain-Language Summary
 
@@ -11,7 +11,7 @@
 ## 1.1 Line Structure
 
 - **One instruction per line**: Every non-empty line must contain at most one instruction.
-- Multi-property declarations belong on a single line using `,` and `and` (see [Shapes & Properties](03-shapes-and-properties.md#35-assigning-properties-with-and-have)), or split across separate lines using `have`.
+- Multi-property declarations belong on a single line using `,` and `and` (see [Shapes & Properties](03-Shapes-and-Properties#35-assigning-properties-with-and-have)), or split across separate lines using `have`.
 
 ```aniproc
 shape Card is square
@@ -45,7 +45,7 @@ else
 
 `aniproc` uses **case sensitivity** to keep built-in syntax words and user-defined variable names completely separate:
 
-- **Built-in words are lowercase**: Reserved keywords ([Chapter 10 §10.2](10-keywords-and-grammar.md#102-core-reserved-keywords)) and contextual syntax words ([Chapter 10 §10.3](10-keywords-and-grammar.md#103-additional-contextual-words-in-language-syntax)) are strictly lowercase (for example, `is`, `with`, `have`, `move`, `when`, `while`, `square`, `size`, `min`).
+- **Built-in words are lowercase**: Reserved keywords ([Chapter 10 §10.2](10-Keywords-and-Grammar#102-core-reserved-keywords)) and contextual syntax words ([Chapter 10 §10.3](10-Keywords-and-Grammar#103-additional-contextual-words-in-language-syntax)) are strictly lowercase (for example, `is`, `with`, `have`, `move`, `when`, `while`, `square`, `size`, `min`).
 - **Custom identifiers start with an uppercase letter (`A-Z`)**: Every user-defined name begins with an initial capital letter, making it lexically distinct from every lowercase keyword.
   - Example: `is` is a reserved keyword, whereas `Is` or `IS` starts with an uppercase letter and is a valid user identifier.
   - Example: shape types are lowercase keywords (`square`, `rectangle`, `circle`, `triangle`, `oval`). `Square` starts with an uppercase letter and is treated as a user identifier, so `shape Box is Square` does not create a square.
@@ -59,13 +59,13 @@ else
 
 Identifiers are the names you give to every variable and element in `aniproc`: shapes, groups, points, paths, numbers, strings, collections (`set`), activities, activity parameters, and `while ... in` loop variables.
 
-- **First character**: **strictly an uppercase ASCII letter (`A-Z`)**. Identifiers starting with a lowercase letter (`a-z`), an underscore (`_`), or a digit (`0-9`) are invalid and rejected before playback ([Chapter 9 §9.7.1](09-execution-model.md#971-syntax-errors-condensed-summary--fix-tip)).
+- **First character**: **strictly an uppercase ASCII letter (`A-Z`)**. Identifiers starting with a lowercase letter (`a-z`), an underscore (`_`), or a digit (`0-9`) are invalid and rejected before playback ([Chapter 9 §9.7.1](09-Execution-Model#971-syntax-errors-condensed-summary--fix-tip)).
 - **Remaining characters**: strictly letters (`A-Z`, `a-z`), digits (`0-9`), or underscores (`_`). Hyphens, spaces, and other symbols are not allowed.
 - **Pattern**: `[A-Z][A-Za-z0-9_]*`
 - **Common conventions**:
   - `PascalCase` (e.g., `MyShape2`, `CustomNumber`, `ShapesCollection`, `AlignShapes`)
   - Capitalized `Upper_snake_case` (e.g., `My_shape1`, `A_circle`)
-- **Zero keyword collisions**: Because all reserved keywords and contextual properties, modifiers, curves, and math helpers in [Chapter 10: Keywords & Grammar Reference](10-keywords-and-grammar.md) start with a lowercase letter (`a-z`), initial-uppercase identifiers (`Size`, `Min`, `Down`, `Center`) never collide with language syntax—even when referenced bare without `$` inside conditions, `operation of` formulas, or `path` steps.
+- **Zero keyword collisions**: Because all reserved keywords and contextual properties, modifiers, curves, and math helpers in [Chapter 10: Keywords & Grammar Reference](10-Keywords-and-Grammar) start with a lowercase letter (`a-z`), initial-uppercase identifiers (`Size`, `Min`, `Down`, `Center`) never collide with language syntax—even when referenced bare without `$` inside conditions, `operation of` formulas, or `path` steps.
 
 ---
 
@@ -91,10 +91,10 @@ shape Swatch is square with background "#12aabb" color, border "rgba(10, 20, 30,
 
 ### Numeric & Unit Tokens
 
-- **Numbers**: Written as positive or negative integers and decimals (e.g., `10`, `-10`, `200`, `0.5`, `-12.75`), following JavaScript IEEE 754 precision and bounds (see [Chapter 2](02-types-and-values.md#22-numbers-negatives-decimals--precision-bounds)).
+- **Numbers**: Written as positive or negative integers and decimals (e.g., `10`, `-10`, `200`, `0.5`, `-12.75`), following JavaScript IEEE 754 precision and bounds (see [Chapter 2](02-Types-and-Values#22-numbers-negatives-decimals--precision-bounds)).
 - **Angles**: Written with an attached unit suffix—`deg` for degrees or `rad` for radians (e.g., `10deg`, `-45deg`, `1.5rad`).
 - **Durations**: Written as a number followed by a space and an explicit time unit keyword (`milliseconds`, `seconds`, `minutes`), e.g., `10 seconds`, `0.5 seconds`, `300 milliseconds`.
-- **Percentages**: Written as a number followed by a space and `percent` (e.g., `150 percent`, `50 percent`), usable across positions/points, `resize` scale factors, and motion-path ranges (see [Chapter 8 §8.2](08-points-and-paths.md#82-general-percent-unit)).
+- **Percentages**: Written as a number followed by a space and `percent` (e.g., `150 percent`, `50 percent`), usable across positions/points, `resize` scale factors, and motion-path ranges (see [Chapter 8 §8.2](08-Points-and-Paths#82-general-percent-unit)).
 
 ---
 
