@@ -533,3 +533,12 @@ The technical specification in **[`docs/`](docs/Home.md)** is structured flat fo
 | `npm run typecheck` | Run TypeScript strict type-checking (`tsc --noEmit`) |
 | `npm run build` | Emit ES module output and `.d.ts` declarations to `dist/` |
 | `npm run lint` | Run ESLint checks across `src/` |
+
+### Automated GitHub Wiki Sync
+
+Pushes to `main` touching `docs/**` (or manual `workflow_dispatch` runs) trigger [`.github/workflows/sync-wiki.yml`](.github/workflows/sync-wiki.yml), which validates all flat Wiki page slugs and mirrors `docs/` (`rsync --delete`) to `https://github.com/maskla-dev/aniproc.wiki.git`:
+
+1. **One-time Wiki initialization**: Ensure the **Wiki** feature is enabled on `maskla-dev/aniproc` and create its initial starter page once in the GitHub UI so GitHub provisions `aniproc.wiki.git`.
+2. **Authentication**:
+   - When running directly inside `maskla-dev/aniproc`, the default `GITHUB_TOKEN` (`contents: write`) authenticates automatically.
+   - When running from a separate repository (such as `maskla-dev/aniproc-core`) pushing cross-repo to `maskla-dev/aniproc.wiki.git`, add a repository secret named **`WIKI_DEPLOY_TOKEN`** containing a Fine-Grained Personal Access Token with **Contents: Read and write** permission on `maskla-dev/aniproc`.

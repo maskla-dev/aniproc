@@ -1,0 +1,124 @@
+name: Sync GitHub Wiki
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/**"
+      - ".github/workflows/sync-wiki.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "docs/**"
+      - ".github/workflows/sync-wiki.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-github-wiki
+  cancel-in-progress: false
+
+env:
+  WIKI_REMOTE_URL: "https://github.com/maskla-dev/aniproc.wiki.git"
+  WIKI_TARGET_REPO: "maskla-dev/aniproc"
+
+jobs:
+  validate-wiki-docs:
+    name: Validate Wiki Structure & Links
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source repository
+        uses: actions/checkout@v4
+
+      - name: Verify flat Wiki structure and internal page links
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          docs_dir = pathlib.Path("docs")
+          if not (docs_dir / "Home.md").is_file():
+              sys.exit("ERROR: docs/Home.md is required as the GitHub Wiki landing page.")
+
+          subdirs = [p for p in docs_dir.iterdir() if p.is_dir()]
+          if subdirs:
+              names = ", ".join(p.name for p in subdirs)
+              sys.exit(f"ERROR: GitHub Wiki requires a flat docs/ layout; found subdirectories: {names}")
+
+          md_files = sorted(docs_dir.glob("*.md"))
+          pages = {p.stem for p in md_files}
+          link_re = re.compile(r"\[[^\]]+\]\((?!https?:|mailto:|file:)([^)]+)\)")
+          errors = []
+
+          for md in md_files:
+              text = md.read_text(encoding="utf-8")
+              for match in link_re.finditer(text):
+                  href = match.group(1).strip()
+                  if href.endswith(".md") or ".md#" in href or "../" in href:
+                      errors.append(f"{md.name}: non-Wiki relative link '{href}' (use extensionless Wiki slug)")
+                      continue
+                  page = href.split("#", 1)[0]
+                  if page and page not in pages:
+                      errors.append(f"{md.name}: target Wiki page '{page}' does not exist in docs/")
+
+          if errors:
+              for err in errors:
+                  print(f"::error::{err}")
+              sys.exit(1)
+
+          print(f"Validated {len(md_files)} Wiki pages successfully.")
+          PY
+
+  sync-wiki:
+    name: Publish docs/ to GitHub Wiki
+    needs: validate-wiki-docs
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source repository
+        uses: actions/checkout@v4
+
+      - name: Clone, mirror docs/, and push to Wiki repository
+        env:
+          WIKI_TOKEN: ${{ secrets.WIKI_DEPLOY_TOKEN || secrets.GITHUB_TOKEN }}
+          SOURCE_REPO: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+          COMMIT_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${WIKI_TOKEN}" ]; then
+            echo "::error::Missing authentication token. Configure secrets.WIKI_DEPLOY_TOKEN or ensure GITHUB_TOKEN is available."
+            exit 1
+          fi
+
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${WIKI_TOKEN}" | base64 | tr -d '\n')"
+          WORK_DIR="$(mktemp -d)"
+          trap 'rm -rf "${WORK_DIR}"' EXIT
+
+          echo "Cloning ${WIKI_REMOTE_URL}..."
+          if ! git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" \
+               clone --depth 1 "${WIKI_REMOTE_URL}" "${WORK_DIR}/wiki"; then
+            echo "::error::Failed to clone ${WIKI_REMOTE_URL}. Ensure (1) the Wiki tab is enabled on https://github.com/${WIKI_TARGET_REPO} with at least one initialized page, and (2) if ${SOURCE_REPO} differs from ${WIKI_TARGET_REPO}, a Fine-Grained PAT with Contents Read/Write on ${WIKI_TARGET_REPO} is saved as secrets.WIKI_DEPLOY_TOKEN."
+            exit 1
+          fi
+
+          rsync -av --delete --exclude='.git' docs/ "${WORK_DIR}/wiki/"
+
+          cd "${WORK_DIR}/wiki"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki is already up to date with docs/. Nothing to push."
+            exit 0
+          fi
+
+          SHORT_SHA="${SOURCE_SHA:0:7}"
+          git commit -m "docs(wiki): sync specification from ${SOURCE_REPO}@${SHORT_SHA} (by ${COMMIT_ACTOR})"
+          git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" push origin HEAD
+          echo "Successfully synced docs/ to ${WIKI_REMOTE_URL}."
