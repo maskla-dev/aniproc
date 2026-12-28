@@ -1,6 +1,6 @@
 # 10. Keywords & Grammar Reference
 
-[← Execution Model, Canvas, Playback & Error Handling](09-Execution-Model) · [Reference Index](Home) · [Wiki Home →](Home)
+[← Execution Model, Canvas, Playback & Error Handling](09-Execution-Model) · [Reference Index](Home) · [Next: Mathematical Structure & Automata (DFA) →](11-Mathematical-Structure-and-Automata)
 
 ## Plain-Language Summary
 
