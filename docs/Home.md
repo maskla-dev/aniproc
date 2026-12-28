@@ -2,7 +2,7 @@
 
 Welcome to the technical specification and reference manual for **`aniproc`**—a declarative, plain-English procedural animation language powered by **`aniproc-core`**.
 
-This wiki is organized into 10 core chapters covering exact lexical rules, types, shape geometry, animations, control flow, collections, grouping, paths, execution semantics, and the complete keyword grammar.
+This wiki is organized into 11 core chapters covering exact lexical rules, types, shape geometry, animations, control flow, collections, grouping, paths, execution semantics, keyword grammar, and formal mathematical automata (DFA / AFD).
 
 > [!TIP]
 > Looking for a friendly, step-by-step introduction? See the repository's **Language Guide (`README.md`)**.
@@ -36,6 +36,7 @@ Throughout this reference, syntax patterns use four lightweight symbols to show 
 | **8** | **[Points, Paths & Motion Paths](08-Points-and-Paths)** | `(horizontal, vertical)` `point` type, `up`/`down` compass indicators, `current`, `percent`, `(0, 0)`-origin Bézier/line `path` blocks, `draw`/`erase`, and `move ... along`. |
 | **9** | **[Execution Model, Canvas, Playback & Error Handling](09-Execution-Model)** | Sequential playback, `async` queues, `wait` / `wait async`, `640 × 360` clipped canvas, **Play/Pause** & **Stop**, and plain-English diagnostics. |
 | **10** | **[Keywords & Grammar Reference](10-Keywords-and-Grammar)** | Complete 81-keyword catalog and quick-reference summary of all instruction patterns. |
+| **11** | **[Mathematical Structure & Automata (DFA / AFD)](11-Mathematical-Structure-and-Automata)** | Formal 5-tuple DFA definitions, transition equations, and Mermaid state machine diagrams sectioned by feature. |
 
 ---
 

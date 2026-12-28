@@ -517,6 +517,7 @@ The technical specification in **[`docs/`](docs/Home.md)** is structured flat fo
 | **[8. Points, Paths & Motion Paths](docs/08-Points-and-Paths.md)** | Parenthesized `(horizontal, vertical)` `point` type, `up`/`down` compass indicators, `current`, general `percent` unit, Bézier/line `path` blocks, `draw`/`erase`, and `move ... along` |
 | **[9. Execution Model, Canvas, Playback & Error Handling](docs/09-Execution-Model.md)** | Sequential playback, 7-channel `async` queues, `wait` / `wait async`, `640 × 360` clipped canvas, Play/Pause & Stop, and error tips |
 | **[10. Keywords & Grammar Reference](docs/10-Keywords-and-Grammar.md)** | Complete 81-keyword catalog and consolidated syntax cheat sheet |
+| **[11. Mathematical Structure & Automata (DFA / AFD)](docs/11-Mathematical-Structure-and-Automata.md)** | Formal 5-tuple DFA definitions, transition equations, and Mermaid state machine diagrams sectioned by feature |
 | **[Specification Review](docs/Specification-Review.md)** | Complete audit log of all 24 implemented resolutions (**C1–C10**, **F1–F14**) and optional simplifications (**S1–S5**) |
 | **[Proposal: Line Connectors *(Future Release)*](docs/Proposal-Line-Connectors.md)** | Live shape-to-shape `connector` lines (`line`, `elbow`, `curve`), wrapping-box anchors, and arrowheads |
 

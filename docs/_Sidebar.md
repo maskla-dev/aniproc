@@ -13,6 +13,7 @@
 8. [8. Points & Paths](08-Points-and-Paths)
 9. [9. Execution Model](09-Execution-Model)
 10. [10. Keywords & Grammar](10-Keywords-and-Grammar)
+11. [11. Mathematical Structure (DFA)](11-Mathematical-Structure-and-Automata)
 
 #### Audits & Proposals
 - [Specification Review](Specification-Review)
