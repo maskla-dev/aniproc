@@ -14,9 +14,9 @@
 - Multi-property declarations belong on a single line using `,` and `and` (see [Shapes & Properties](03-shapes-and-properties.md#35-assigning-properties-with-and-have)), or split across separate lines using `have`.
 
 ```aniproc
-shape card is square
-card have border "#2ec111" color, position 200 vertical and 100 horizontal
-move card 20 up
+shape Card is square
+Card have border "#2ec111" color, position at (100, 200)
+move Card 20 up
 ```
 
 ---
@@ -30,10 +30,10 @@ Control-flow blocks (`when`, `else`, `while`), reusable routines (`activity`), a
 - Return to the previous indentation level when the block ends.
 
 ```aniproc
-when position vertical from card is 10 then
-	move otherCard 10 left
+when position vertical from Card is 200 then
+	move OtherCard 10 left
 else
-	move card 10 up
+	move Card 10 up
 ```
 
 > [!WARNING]
@@ -43,29 +43,29 @@ else
 
 ## 1.3 Case Sensitivity
 
-`aniproc` keywords are **case-sensitive**:
+`aniproc` uses **case sensitivity** to keep built-in syntax words and user-defined variable names completely separate:
 
-- Reserved keywords are strictly lowercase (for example, `is`, `with`, `have`, `move`, `when`, `while`).
-- Changing the capitalization of a keyword makes it a valid user identifier rather than a keyword.
-  - Example: `is` is a reserved keyword, whereas `Is` or `IS` can be used as an identifier.
-  - Example: shape types are lowercase keywords (`square`, `circle`, `triangle`, `oval`). `Square` is treated as an ordinary identifier, so `shape box is Square` does not create a square.
+- **Built-in words are lowercase**: Reserved keywords ([Chapter 10 §10.2](10-keywords-and-grammar.md#102-core-reserved-keywords)) and contextual syntax words ([Chapter 10 §10.3](10-keywords-and-grammar.md#103-additional-contextual-words-in-language-syntax)) are strictly lowercase (for example, `is`, `with`, `have`, `move`, `when`, `while`, `square`, `size`, `min`).
+- **Custom identifiers start with an uppercase letter (`A-Z`)**: Every user-defined name begins with an initial capital letter, making it lexically distinct from every lowercase keyword.
+  - Example: `is` is a reserved keyword, whereas `Is` or `IS` starts with an uppercase letter and is a valid user identifier.
+  - Example: shape types are lowercase keywords (`square`, `rectangle`, `circle`, `triangle`, `oval`). `Square` starts with an uppercase letter and is treated as a user identifier, so `shape Box is Square` does not create a square.
 
 > [!TIP]
-> Even though `Is` or `Move` are technically allowed as custom names, choosing descriptive names like `mainBox` or `headerCircle` makes your animation much easier to read.
+> Even though capitalized words like `Is` or `Move` are technically valid custom names, choosing descriptive `PascalCase` names like `MainBox` or `HeaderCircle` makes your animation much easier to read.
 
 ---
 
 ## 1.4 Identifiers (Custom Names)
 
-Identifiers are the names you give to shapes, groups, points, paths, numbers, strings, collections (`set`), activities, and activity parameters.
+Identifiers are the names you give to every variable and element in `aniproc`: shapes, groups, points, paths, numbers, strings, collections (`set`), activities, activity parameters, and `while ... in` loop variables.
 
-- **First character**: an underscore (`_`), an uppercase letter (`A-Z`), or a lowercase letter (`a-z`).
+- **First character**: **strictly an uppercase ASCII letter (`A-Z`)**. Identifiers starting with a lowercase letter (`a-z`), an underscore (`_`), or a digit (`0-9`) are invalid and rejected before playback ([Chapter 9 §9.7.1](09-execution-model.md#971-syntax-errors-condensed-summary--fix-tip)).
 - **Remaining characters**: strictly letters (`A-Z`, `a-z`), digits (`0-9`), or underscores (`_`). Hyphens, spaces, and other symbols are not allowed.
-- Pattern: `[A-Za-z_][A-Za-z0-9_]*`
-- Common conventions:
-  - `snake_case` (e.g., `my_shape1`, `a_circle`)
-  - `camelCase` (e.g., `myShape2`, `customNumber`, `shapesCollection`)
-- Identifiers **must not** match any exact lowercase reserved keyword listed in [Chapter 10: Keywords & Grammar Reference](10-keywords-and-grammar.md).
+- **Pattern**: `[A-Z][A-Za-z0-9_]*`
+- **Common conventions**:
+  - `PascalCase` (e.g., `MyShape2`, `CustomNumber`, `ShapesCollection`, `AlignShapes`)
+  - Capitalized `Upper_snake_case` (e.g., `My_shape1`, `A_circle`)
+- **Zero keyword collisions**: Because all reserved keywords and contextual properties, modifiers, curves, and math helpers in [Chapter 10: Keywords & Grammar Reference](10-keywords-and-grammar.md) start with a lowercase letter (`a-z`), initial-uppercase identifiers (`Size`, `Min`, `Down`, `Center`) never collide with language syntax—even when referenced bare without `$` inside conditions, `operation of` formulas, or `path` steps.
 
 ---
 
@@ -83,10 +83,10 @@ Strings hold text content (such as labels inside shapes) as well as **color valu
 - **Escape characters**: Use a backslash (`\`) to include quote characters inside a string without ending it early.
 
 ```aniproc
-string greeting is "Hello, world!"
-string singleQuoted is 'Welcome to Aniproc'
-string quotedSpeech is "She said \"Hello\"!"
-shape swatch is square with background "#12aabb" color, border "rgba(10, 20, 30, 0.1)" color
+string Greeting is "Hello, world!"
+string SingleQuoted is 'Welcome to Aniproc'
+string QuotedSpeech is "She said \"Hello\"!"
+shape Swatch is square with background "#12aabb" color, border "rgba(10, 20, 30, 0.1)" color
 ```
 
 ### Numeric & Unit Tokens
@@ -109,6 +109,6 @@ Comments are notes for human readers and are ignored by the engine.
 
 ```aniproc
 # Draw and style the title card
-shape card is square
-card have border "#12aabb" color # Inline comment after a quoted HEX color
+shape Card is square
+Card have border "#12aabb" color # Inline comment after a quoted HEX color
 ```

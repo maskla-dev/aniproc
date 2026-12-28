@@ -16,12 +16,12 @@ Every instruction in `aniproc` runs in top-to-bottom order:
 2. Timed instructions (`move`, `resize`, `rotate`, `recolor`, `draw`, `erase`, `wait`) run for their full duration before the next line starts.
 
 ```aniproc
-shape orb is circle
-move orb 50 right in 2 seconds
-rotate orb 90deg right in 1 seconds
+shape Orb is circle
+move Orb 50 right in 2 seconds
+rotate Orb 90deg right in 1 seconds
 ```
 
-In the example above, `orb` moves right for 2 seconds first, and **only after stopping** does it rotate for 1 second (total time: 3 seconds).
+In the example above, `Orb` moves right for 2 seconds first, and **only after stopping** does it rotate for 1 second (total time: 3 seconds).
 
 ---
 
@@ -38,9 +38,9 @@ async {move | resize | rotate | recolor | draw | erase} ...
 ### Example: Simultaneous Motion
 
 ```aniproc
-shape orb is circle
-async move orb 50 right in 2 seconds
-async rotate orb 90deg right in 2 seconds
+shape Orb is circle
+async move Orb 50 right in 2 seconds
+async rotate Orb 90deg right in 2 seconds
 ```
 
 Because `move` changes `position` and `rotate` changes `orientation`, both animations run **at the exact same time** over the same 2-second window.
@@ -49,19 +49,29 @@ Because `move` changes `position` and `rotate` changes `orientation`, both anima
 
 ## 9.3 Per-Property Execution Stack (Queueing Rule)
 
-To prevent two animations from pulling the exact same property in conflicting directions at once, `aniproc` enforces a **per-property execution stack** on each shape, `group`, `point`, or `path`:
+To prevent two animations from pulling the exact same property in conflicting directions at once, `aniproc` enforces a **per-property execution stack** on each shape, `group`, `point`, or `path`, organized into **7 independent queue channels**:
 
-| Scenario on the Same Target | Affected Properties | Runtime Behavior |
+1. **`position`**: All `move` instructions (`move ... {direction}`, `move ... to`, `move ... along`), plus `resize ... with pivot at {pivot}` whenever `{pivot}` differs from the element's `anchor` (because off-anchor pivot scaling translates `position`).
+2. **`dimensions`**: All `resize` instructions on that target—whether targeting an intrinsic geometry property (`length`, `radius`, `width`, `height`, `hypotenuse`, `adjacent`, `opposite`, `major`, `minor`) or wrapping-box `size` (`size`, `size width`, `size height`).
+3. **`orientation`**: `rotate` instructions, plus `move ... along ... with facing` (which occupies both `position` and `orientation`).
+4. **`background color`**: `recolor {Target} background ...`
+5. **`border color`**: `recolor {Target} border ...`
+6. **`text color`**: `recolor {Target} text ...`
+7. **`stroke reveal`** *(on `path` only)*: `draw {Path}` and `erase {Path}`.
+
+| Scenario on the Same Target | Affected Queue Channels | Runtime Behavior |
 | :--- | :--- | :--- |
 | `async move` followed by `async rotate` | Different (`position` vs. `orientation`) | **Runs in parallel** — neither waits for the other. |
+| `async recolor ... background` followed by `async recolor ... border` | Different (`background color` vs. `border color`) | **Runs in parallel** — each color channel has its own queue. |
+| `async resize ... length` followed by `async resize ... size` | Same (`dimensions`) | **Stacked in queue** — all geometry and `size` resizes share one `dimensions` queue. |
 | `async move ... along ... with facing` followed by `async rotate` | Overlapping (`orientation` used by `facing`) | **Stacked in queue** — `rotate` waits until `facing` travel finishes. |
-| `async draw` followed by `async move` *(on a `path`)* | Different (stroke display vs. `position`) | **Runs in parallel** — path reveals while gliding. |
-| `async draw` followed by `async erase` *(on a `path`)* | Same (stroke display override) | **Stacked in queue** — `erase` waits for `draw` to finish. |
+| `async draw` followed by `async move` *(on a `path`)* | Different (`stroke reveal` vs. `position`) | **Runs in parallel** — path reveals while gliding. |
+| `async draw` followed by `async erase` *(on a `path`)* | Same (`stroke reveal`) | **Stacked in queue** — `erase` waits for `draw` to finish. |
 | `async move` followed by `async move` | Same (`position`) | **Stacked in queue** — the second `move` automatically waits for the first `move` to finish. |
 | `async move` followed by regular `move` | Same (`position`) | **Stacked in queue** — the regular `move` waits for the `async move` to finish, and blocks later lines until done. |
 
 > [!WARNING]
-> Even with `async`, animations targeting the **same property** of the **same target** always execute one after the other in the order they were scheduled.
+> Even with `async`, animations targeting the **same queue channel** of the **same target** always execute one after the other in the order they were scheduled (including `in 0 seconds` instant transitions).
 
 ---
 
@@ -79,28 +89,28 @@ wait async
 
 | Form | Behavior |
 | :--- | :--- |
-| **`wait {duration} {unit}`** | Pauses script progression for the specified duration (any already-running `async` animations continue playing during the wait). |
+| **`wait {duration} {unit}`** | Pauses script progression for `{duration}` (`0` completes immediately in `0ms`; any negative or non-finite `{duration} < 0` throws an explicit runtime error). Already-running `async` animations continue playing during the wait. |
 | **`wait`** | Pauses script progression for the default duration of **`0.3 seconds`** (`300 milliseconds`). |
 | **`wait async`** | Pauses script progression until **all currently active and queued `async` animations complete**, then immediately advances to the next line. |
 
 ### Example
 
 ```aniproc
-shape cardA is square with position 120 vertical and 100 horizontal
-shape cardB is circle with position 240 vertical and 100 horizontal
+shape CardA is square with position at (100, 120)
+shape CardB is circle with position at (100, 240)
 
 # Start two parallel motions of different lengths
-async move cardA 200 right in 1 seconds with ease-out
-async move cardB 200 right in 2.5 seconds with ease-out
+async move CardA 200 right in 1 seconds with ease-out
+async move CardB 200 right in 2.5 seconds with ease-out
 
 # Wait until both async movements finish, then hold for 1 second
 wait async
 wait 1 seconds
-cardA contains "Done!"
+CardA contains "Done!"
 ```
 
 > [!WARNING]
-> Inside an infinite `while` loop ([Chapter 5 §5.5](05-control-flow.md#infinite-loops--empty-blocks)), `wait 0 seconds` (or `wait async` when no `async` animations are active) advances zero time and must be avoided so the view does not freeze.
+> Inside an infinite `while` loop ([Chapter 5 §5.5](05-control-flow.md#infinite-loops--empty-blocks)), `wait 0 seconds` (or `wait async` when no `async` animations are active) advances zero time. If any `while` loop runs more than **`10,000` consecutive zero-time iterations** in a single animation frame without advancing time, playback halts safely with an explicit runtime error so Obsidian never freezes.
 
 ---
 
@@ -110,7 +120,7 @@ cardA contains "Done!"
 
 Every `aniproc` block renders inside a standard **`640 × 360` (`16:9`) logical pixel coordinate grid** that scales responsively to fit **`100%` of the Obsidian note column**:
 
-- **Logical range**: `0` to `640` `horizontal` (left to right) and `0` to `360` `vertical` (top to bottom), with `position center` resolving to `(180 vertical, 320 horizontal)` (see [Chapter 3 §3.3](03-shapes-and-properties.md#33-graphical-representation-canvas-coordinates-anchors--wrapping-box-size)).
+- **Logical range**: `0` to `640` horizontal (left to right) and `0` to `360` vertical (top to bottom) using `(horizontal, vertical)` coordinates, with compass indicators mapping across the 3×3 canvas grid (`up left` = `(0, 0)`, `center` = `(320, 180)`, `down right` = `(640, 360)`; see [Chapter 3 §3.3](03-shapes-and-properties.md#canvas-compass-indicators--unified-space-separated-pairs-position-at-and-anchor)).
 - **Device consistency**: Because the logical grid scales proportionally to the pane width, pixel positions and movements look identical across wide desktop monitors and narrow mobile screens.
 
 ### Hard Frame Clipping
@@ -148,16 +158,24 @@ Syntax checks run across the entire code block **before** playback begins. If a 
 
 | Common Mistake | Condensed Message | Fix Tip Shown to Reader |
 | :--- | :--- | :--- |
-| `shape card is Square` | **Line 1:** `Square` looks like a custom name rather than a built-in shape. | Write built-in shapes in lowercase: `shape card is square` |
-| `card have border #12aabb color` | **Line 2:** Color values must be wrapped in quotes (`#` alone starts a comment). | Put quotes around the color: `card have border "#12aabb" color` |
+| `shape card is square` | **Line 1:** Custom name `card` must start with an uppercase letter (`A-Z`). | Start all variable and element names with a capital letter: `shape Card is square` |
+| `shape Card is Square` | **Line 1:** `Square` looks like a custom name rather than a built-in shape. | Write built-in shapes in lowercase: `shape Card is square` |
+| `Card have border #12aabb color` | **Line 2:** Color values must be wrapped in quotes (`#` alone starts a comment). | Put quotes around the color: `Card have border "#12aabb" color` |
 | Spaces used to indent a block | **Line 4:** Indented step uses spaces instead of a tab. | Indent lines inside `when`, `else`, `while`, `activity`, or `path` using the `Tab` key. |
-| `recolor card "#ff0000"` | **Line 5:** `recolor` needs to know which part of `card` to color. | Add `background`, `border`, or `text`: `recolor card background "#ff0000"` |
+| `recolor Card "#ff0000"` | **Line 5:** `recolor` needs to know which part of `Card` to color. | Add `background`, `border`, or `text`: `recolor Card background "#ff0000"` |
+| `Card have position at up down`<br>`Card have anchor left right` | **Line 6:** `up down` (or `left right`) combines two words from the same axis. | Pair one vertical word (`up`, `center`, `down`) with one horizontal word (`left`, `center`, `right`), such as `position at up left` or `anchor down right` *(use `up` and `down`, not `top` or `bottom`)*. |
+| `X is operation of 10 + 50 percent` | **Line 7:** `percent` cannot be used inside `operation of` formulas. | Use plain numbers in `operation of`, and use `percent` directly in positions, `move`, `resize`, or `along`. |
+| `number Temp is 1` *(inside `activity`)* | **Line 8:** New variables cannot be declared inside an `activity`. | Declare `number Temp is 1` outside the `activity` and update it inside with `Temp is ...`. |
+
+> [!WARNING]
+> **Contradictory compass pairs (and retired `top` / `bottom` words) are caught before playback:**
+> Both `position at` and `anchor` standardize on space-separated compass words (`up`, `center`, `down`, `left`, `right`). Any same-axis pair—specifically `up down`, `down up`, `left right`, `right left`, or repeated edges like `up up` and `left left`—as well as retired words `top` or `bottom`, must be rejected during syntax checking with a fix tip rather than silently picking one word.
 
 ---
 
 ### 9.7.2 Runtime Errors (Explicit Plain-Language Cause)
 
-Runtime errors happen **while** an animation is playing (for example, using a name that was never created, dividing by zero, attempting an incompatible type conversion, reading a missing collection position, or exceeding the activity call limit).
+Runtime errors happen **while** an animation is playing (for example, using a name that was never created, dividing by zero, attempting an incompatible type conversion, reading an out-of-range 1-based collection position, setting impossible triangle side lengths, or exceeding the activity call limit).
 
 When a runtime error occurs, playback halts safely and displays an **explicit** explanation—never failing silently:
 
@@ -167,6 +185,11 @@ When a runtime error occurs, playback halts safely and displays an **explicit** 
 
 | Runtime Situation | Explicit Message Shown to Reader |
 | :--- | :--- |
-| Undeclared target (`move ghost 20 up`) | **Stopped at Line 6:** Cannot move `ghost` because no element named `ghost` exists yet. Check the spelling or declare it earlier. |
-| Division by zero (`x is operation of 10 / 0`) | **Stopped at Line 9:** Cannot divide by `0` in `operation of 10 / 0`. Make sure the number after `/` is not zero. |
-| Recursive `activity` hits call-stack limit | **Stopped at Line 14 (in `spinLoop`):** Activity `spinLoop` called itself too many times without stopping. Add a `when` check so it eventually finishes. |
+| Undeclared target (`move Ghost 20 up`) | **Stopped at Line 6:** Cannot move `Ghost` because no element named `Ghost` exists yet. Check the spelling or declare it earlier. |
+| Out-of-range 1-based index (`get 0 item from Deck`) | **Stopped at Line 8:** Cannot read item `0` from `Deck` because collection positions start at `1` (`Deck` currently has `3` items: `1` to `3`). |
+| Triangle inequality violated (`Tri have hypotenuse 200, adjacent 40, opposite 40`) | **Stopped at Line 9:** Triangle `Tri` sides (`200`, `40`, `40`) cannot form a closed triangle because every side must be shorter than the other two added together. |
+| Cross-shape property or `none` match (`resize SquareA length to CircleB` or `recolor BoxA border to BoxB` with `none border`) | **Stopped at Line 10:** `CircleB` is a `circle` and has no `length` property to match. Use `resize SquareA size width to CircleB` (or `size`) instead. |
+| Division by zero (`X is operation of 10 / 0`) | **Stopped at Line 11:** Cannot divide by `0` in `operation of 10 / 0`. Make sure the number after `/` is not zero. |
+| Non-positive scale or negative duration (`resize Box size 0` or `wait -1 seconds`) | **Stopped at Line 12:** `resize` scale factor must be greater than `0` (got `0`). To hide `Box`, use `Box have none position`. |
+| Zero-time infinite `while` loop (> `10,000` instant iterations) | **Stopped at Line 13:** `while` loop repeated over `10,000` times without advancing animation time. Add a positive timed animation or `wait` inside the loop. |
+| Recursive `activity` hits call-stack limit | **Stopped at Line 14 (in `SpinLoop`):** Activity `SpinLoop` called itself too many times without stopping. Add a `when` check so it eventually finishes. |

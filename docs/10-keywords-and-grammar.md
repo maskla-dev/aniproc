@@ -8,31 +8,31 @@ This chapter collects every reserved word in `aniproc` alongside a compact cheat
 
 ---
 
-## 10.1 Keyword Rules
+## 10.1 Keyword & Identifier Rules
 
-- **Case-sensitive**: Reserved keywords are strictly lowercase. Do not use exact lowercase keywords when naming shapes, groups, points, paths, variables, collections, or activities. This includes the shape types: `square`, `circle`, `triangle`, and `oval` are keywords, while `Square` is just an identifier.
-  - Example: `is` is reserved, whereas `Is` or `IS` is valid as an identifier.
-- **Contextual phrasing**: Many keywords act as natural-language connectors (`is`, `in`, `with`, `from`, `to`) whose role is determined by the surrounding instruction.
+- **Case-separated namespaces**: Built-in keywords (Section 10.2) and contextual syntax words (Section 10.3) are strictly **lowercase**, whereas **every user-defined identifier must begin with an uppercase letter (`[A-Z][A-Za-z0-9_]*`)** ([Chapter 1 §1.4](01-lexical-structure.md#14-identifiers-custom-names)).
+  - Example: `square`, `is`, `size`, and `min` are built-in lowercase syntax words, while `Square`, `Is`, `Size`, and `Min` are valid user-defined identifiers that never collide with keywords.
+- **Contextual phrasing**: Many keywords act as natural-language connectors (`is`, `in`, `with`, `from`, `to`, `of`, `at`) whose role is determined by the surrounding instruction.
 
 ---
 
 ## 10.2 Core Reserved Keywords
 
-The language specification reserves the following 59 core keywords:
+The language specification reserves the following **81 core keywords** (covering all declarations, statement-starting verbs, control-flow clauses, unified `up`/`down`/`left`/`right`/`center` spatial indicators, and core helpers):
 
 | Category | Reserved Keywords |
 | :--- | :--- |
-| **Declarations & Types** | `shape`, `square`, `circle`, `triangle`, `oval`, `group`, `point`, `path`, `number`, `string`, `activity` |
-| **Connectors & Assignment** | `is`, `with`, `have`, `contains`, `from`, `to`, `in`, `none`, `random` |
-| **Properties & Sub-Properties** | `border`, `text`, `background`, `position`, `color`, `weight`, `format`, `vertical`, `horizontal`, `width`, `height` |
-| **Motion, Paths, Layering & Directions** | `move`, `along`, `draw`, `erase`, `line`, `curve`, `start`, `via`, `close`, `goes`, `front`, `back`, `up`, `left`, `right` |
+| **Declarations & Types** | `shape`, `square`, `rectangle`, `circle`, `triangle`, `oval`, `group`, `point`, `path`, `number`, `string`, `set`, `activity` |
+| **Connectors, Assignment & Helpers** | `is`, `of`, `at`, `with`, `have`, `contains`, `from`, `to`, `in`, `none`, `current`, `random`, `operation`, `concatenate`, `do`, `add`, `remove`, `get`, `item` |
+| **Properties & Read-Only Sub-Properties** | `border`, `text`, `background`, `position`, `color`, `weight`, `format`, `horizontal`, `vertical`, `width`, `height` |
+| **Animations, Paths, Layering & Compass/Directions** | `move`, `resize`, `rotate`, `recolor`, `wait`, `async`, `along`, `draw`, `erase`, `line`, `curve`, `start`, `via`, `close`, `goes`, `front`, `back`, `up`, `down`, `center`, `left`, `right` |
 | **Units (Time & Angle)** | `milliseconds`, `seconds`, `minutes`, `deg`, `rad` |
-| **Control Flow & Logic** | `when`, `while`, `and`, `or`, `not`, `greater`, `less`, `equals` |
+| **Control Flow & Logic** | `when`, `then`, `else`, `while`, `and`, `or`, `not`, `greater`, `less`, `equals`, `than` |
 
 <details>
-<summary>Alphabetical list of all 59 core reserved keywords</summary>
+<summary>Alphabetical list of all 81 core reserved keywords</summary>
 
-`activity`, `along`, `and`, `back`, `background`, `border`, `circle`, `close`, `color`, `contains`, `curve`, `deg`, `draw`, `equals`, `erase`, `format`, `from`, `front`, `goes`, `greater`, `group`, `have`, `height`, `horizontal`, `in`, `is`, `left`, `less`, `line`, `milliseconds`, `minutes`, `move`, `none`, `not`, `number`, `or`, `oval`, `path`, `point`, `position`, `rad`, `random`, `right`, `seconds`, `shape`, `square`, `start`, `string`, `text`, `to`, `triangle`, `up`, `vertical`, `via`, `weight`, `when`, `while`, `width`, `with`
+`activity`, `add`, `along`, `and`, `async`, `at`, `back`, `background`, `border`, `center`, `circle`, `close`, `color`, `concatenate`, `contains`, `current`, `curve`, `deg`, `do`, `down`, `draw`, `else`, `equals`, `erase`, `format`, `from`, `front`, `get`, `goes`, `greater`, `group`, `have`, `height`, `horizontal`, `in`, `is`, `item`, `left`, `less`, `line`, `milliseconds`, `minutes`, `move`, `none`, `not`, `number`, `of`, `operation`, `or`, `oval`, `path`, `point`, `position`, `rad`, `random`, `recolor`, `rectangle`, `remove`, `resize`, `right`, `rotate`, `seconds`, `set`, `shape`, `square`, `start`, `string`, `text`, `than`, `then`, `to`, `triangle`, `up`, `vertical`, `via`, `wait`, `weight`, `when`, `while`, `width`, `with`
 
 </details>
 
@@ -40,16 +40,15 @@ The language specification reserves the following 59 core keywords:
 
 ## 10.3 Additional Contextual Words in Language Syntax
 
-The following words also appear in `aniproc` syntax rules, anchors, helpers, stroke styles, transition curves, and examples, and should be treated as contextual keywords by parsers and highlighters (avoid using them as identifiers for clarity):
+The following lowercase words appear in `aniproc` property options, math helpers, stroke styles, and transition curves, and are interpreted contextually in their respective positions (because user-defined variables always begin with an uppercase letter `A-Z`, these words never collide with variable names):
 
 | Category | Contextual Words |
 | :--- | :--- |
-| **Geometry, Anchors & Read-Only Properties** | `anchor`, `center`, `top`, `bottom`, `top-left`, `top-right`, `bottom-left`, `bottom-right`, `orientation`, `size`, `length`, `radius`, `base`, `major`, `minor` |
-| **Animations, Motion Options & Concurrency** | `resize`, `rotate`, `recolor`, `wait`, `down`, `offset`, `pivot`, `at`, `percent`, `reverse`, `facing`, `async` |
+| **Geometry & Read-Only Properties** | `anchor`, `orientation`, `size`, `length`, `radius`, `hypotenuse`, `adjacent`, `opposite`, `major`, `minor` |
+| **Animation Modifiers & Units** | `offset`, `pivot`, `percent`, `reverse`, `facing` |
 | **Transition Curves** | `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out` |
 | **Text & Stroke Formats** | `normal`, `bold`, `italics`, `underline`, `style`, `solid`, `dashed`, `dotted` |
-| **Control Flow, Sets & Calls** | `then`, `else`, `than`, `set`, `of`, `do`, `add`, `remove`, `get`, `item` |
-| **String & Math Helpers** | `concatenate`, `operation`, `sin`, `cos`, `tan`, `pow`, `sqrt`, `log`, `log10`, `abs`, `round`, `floor`, `ceil`, `min`, `max` |
+| **Math Calculation Helpers** | `sin`, `cos`, `tan`, `pow`, `sqrt`, `log`, `log10`, `abs`, `round`, `floor`, `ceil`, `min`, `max` |
 
 ---
 
@@ -58,32 +57,42 @@ The following words also appear in `aniproc` syntax rules, anchors, helpers, str
 Using the reference notation (`{}` = variable, `|` = choice, `[]` = list/optional group, `,` = separator):
 
 ```text
-# 1. Variables, Reassignment & Built-in Helpers
-number {id} is {number}
-string {id} is {quotedString}
-{id} is {number | quotedString | $var | helper}
-[number] {id} is random from {min} to {max}
-[string] {id} is concatenate [{val1}, {val2}, ...] with {separatorString}
-[number] {id} is operation of {arithmeticExpression}
-[number] {id} is {sin | cos | tan | sqrt | log | log10 | abs | round | floor | ceil} of {value}
-[number] {id} is {pow | min | max} of [{val1}, {val2}, ...]
+# Identifier Rule (All User-Defined Names Must Start With an Uppercase Letter A-Z)
+# {Id} := [A-Z][A-Za-z0-9_]*
 
-# 2. Shapes & Properties
-shape {id} is {square | circle | triangle | oval} [with {propertyGroups}]
-{targetId} have {propertyGroups}
-{targetId} have none {property}
-{targetId} contains {string | $var}
+# Compass Indicator Helper Rule (Space-Separated; Same-Axis Pairs Like 'up down' or 'left right' Rejected; 'top'/'bottom' Retired)
+# {compass} := up | center | down | left | right | {up | center | down} {left | center | right} | {left | center | right} {up | center | down}
 
-# 3. Animations & Concurrency
-[async] move {targetId} {amount} {up | down | left | right} [and {amount} {direction}] [in {time} {unit}] [with {curve}]
-[async] move {targetId} to {referenceId} [with {amount} {direction} offset [and {curve}]]
-[async] rotate {targetId} {angle}{deg | rad} {left | right} [in {time} {unit}] [with {curve}]
-[async] resize {shapeId} {geometryProp} {decimal | number percent} [in {time} {unit}] [with {curve}]
-[async] resize {targetId} {size | size width | size height} {decimal | number percent} [in {time} {unit}] [with pivot at {pivot} [and {curve}]]
-[async] recolor {targetId} {background | border | text} {colorString | $var} [in {time} {unit}] [with {curve}]
+# 1. Variables, Reassignment & Built-in Helpers (Top-Level Declarations; 'is' Mutates Existing Bindings)
+number {Id} is {number}
+string {Id} is {quotedString}
+{Id} is {number | quotedString | ({h}, {v}) | {compass} | $Var | helper | getExpression}
+[number] {Id} is random from {min} to {max}
+[string] {Id} is concatenate [{val1}, {val2}, ...] with {separatorString}
+[number] {Id} is operation of {arithmeticExpression}
+[number] {Id} is {sin | cos | tan | sqrt | log | log10 | abs | round | floor | ceil} of {value}
+[number] {Id} is {pow | min | max} of [{val1}, {val2}, ...]
+
+# 2. Shapes & Properties (Grouped, Position 'at', & Direct Assignments)
+shape {Id} is {square | rectangle | circle | triangle | oval} [with {propertyAssignments}]
+{TargetId} have {propertyAssignments}
+  # Grouped:  {border | text | background} {val1} {subProp1} [and {val2} {subProp2}]
+  # Position: position at {({h | current}, {v | current}) | PointId | $Point | {compass}}
+  # Anchor:   anchor {compass}
+  # Direct:   {length | radius | width | height | hypotenuse | adjacent | opposite | major | minor | orientation} {val} | {front | back} [from {RefId}]
+{TargetId} have none {border | background | text | position | anchor | draw}
+{TargetId} contains {string | $Var}
+
+# 3. Animations & Concurrency (Order-Independent 'with' Modifiers; Canvas-Axis 'percent' on Move & Offset)
+[async] move {TargetId} {number | number percent | $Var} {up | down | left | right} [and {amount} {direction}] [in {time} {unit}] [with {curve}]
+[async] move {TargetId} to {ReferenceId | {compass}} [in {time} {unit}] [with {{amount} {direction} offset | curve} [and ...]]
+[async] rotate {TargetId} {{angle}{deg | rad} {left | right} | to {ReferenceId}} [in {time} {unit}] [with {curve}]
+[async] resize {ShapeId} {geometryProp} {{decimal | number percent} | to {ReferenceShapeId}} [in {time} {unit}] [with {curve}]
+[async] resize {TargetId} {size | size width | size height} {{decimal | number percent} | to {ReferenceId}} [in {time} {unit}] [with {pivot at {pivot} | curve} [and ...]]
+[async] recolor {TargetId} {background | border | text} {{colorString | $Var} | to {ReferenceId}} [in {time} {unit}] [with {curve}]
 wait [{time} {unit} | async]
 
-# 4. Control Flow
+# 4. Control Flow (horizontal & vertical Used Strictly for Property Reads)
 when {condition} then
 	{instructions}
 [else
@@ -92,37 +101,37 @@ when {condition} then
 while {condition}
 	{instructions}
 
-# 5. Collections & Reusable Activities
-set {setId} of [{item1}, {item2}, ...]
-add {item} to {setId}
-remove {item} from {setId}
-{id} is get {index} item from {setId}
-item {index} from {setId} is {newItem}
+# 5. Collections (1-Based Indexing) & Reusable Activities (Pass-by-Reference Mutation, Never Local Creation)
+set {SetId} of [{item1}, {item2}, ...]
+add {item} to {SetId}
+remove {item} from {SetId}
+[shape | group | point | path | number | string] {Id} is get {1BasedIndex} item from {SetId}
+item {1BasedIndex} from {SetId} is {newItem}
 
-while {itemVar} in {setId}
+while {LocalItemVar} in {SetId}
 	{instructions}
 
-activity {activityId} [with {param1}, {param2}, ...]
-	{instructions}
+activity {ActivityId} [with {Param1}, {Param2}, ...]
+	{mutatingInstructions}
 
-do {activityId} [with {arg1}, {arg2}, ...]
+do {ActivityId} [with {Arg1}, {Arg2}, ...]
 
-# 6. Visual Hierarchy & Shape Grouping
-{elementId} goes {front | back} [from {referenceElementId}]
-{elementId} have {front | back} [from {referenceElementId}]
-group {groupId} of [{member1}, {member2}, ...] [with {propertyGroups}]
-add {shapeOrGroup} to {groupId}
-remove {shapeOrGroup} from {groupId}
+# 6. Visual Hierarchy & Shape Grouping (Empty Groups Are Not Displayed)
+{ElementId} goes {front | back} [from {ReferenceElementId}]
+{ElementId} have {front | back} [from {ReferenceElementId}]
+group {GroupId} of [{Member1}, {Member2}, ...] [with {propertyAssignments}]
+add {ShapeOrGroup} to {GroupId}
+remove {ShapeOrGroup} from {GroupId}
 
-# 7. Points, Paths & Motion Paths
-point {pointId} is {v} vertical and {h} horizontal
-path {pathId} is line from {startTarget} to {endTarget} [with {propertyGroups}]
-path {pathId} [with {propertyGroups}]
-	start at {target}
-	line to {target}
-	curve to {target} via {c1} [and {c2}]
+# 7. Points, Paths & Motion Paths (Explicit Parentheses on Point Literals)
+point {PointId} is {({h | current}, {v | current}) | {compass}}
+path {PathId} is line from {startPoint} to {endPoint} [with {propertyAssignments}]
+path {PathId} [with {propertyAssignments}]
+	start at {({h}, {v}) | PointId | ShapeId | {compass}}
+	line to {({h}, {v}) | PointId | ShapeId | {compass}}
+	curve to {({h}, {v}) | PointId | ShapeId | {compass}} via {c1} [and {c2}]
 	[close]
-[async] draw {pathId} [in {time} {unit}] [with {curve}]
-[async] erase {pathId} [in {time} {unit}] [with {curve}]
-[async] move {targetId} along {pathId} [from {start} percent to {end} percent] [in {time} {unit}] [with {curve} [and {reverse | facing | offset}]]
+[async] draw {PathId} [in {time} {unit}] [with {curve}]
+[async] erase {PathId} [in {time} {unit}] [with {curve}]
+[async] move {TargetId} along {PathId} [from {start} percent to {end} percent] [in {time} {unit}] [with {curve | reverse | facing | offset} [and ...]]
 ```

@@ -19,9 +19,9 @@ Inside any Obsidian note, wrap your instructions in an `aniproc` code block:
 
 ````markdown
 ```aniproc
-shape sun is circle with background "#ffcc00" color, position 100 vertical and 120 horizontal
-sun contains "Hello!"
-move sun 40 right in 2 seconds with ease-out
+shape Sun is circle with background "#ffcc00" color, position at (120, 100)
+Sun contains "Hello!"
+move Sun 40 right in 2 seconds with ease-out
 ```
 ````
 
@@ -56,69 +56,78 @@ Use `#` to leave yourself a single-line note (either on its own line or after an
 
 ```aniproc
 # A simple card that slides over
-shape box is square
-box contains "Step 1"
-move box 30 right # Glide to the right
+shape Box is square
+Box contains "Step 1"
+move Box 30 right # Glide to the right
 ```
 
 ---
 
 ### 2. Drawing Shapes
 
-`aniproc` comes with four built-in shapes:
+`aniproc` comes with five built-in shapes:
 
 - **`square`**
+- **`rectangle`**
 - **`circle`**
 - **`triangle`**
 - **`oval`**
 
-To place a shape on the canvas, write `shape`, give it a name you will recognize later, and write `is` followed by the kind of shape:
+To place a shape on the canvas, write `shape`, give it a capitalized name you will recognize later, and write `is` followed by the kind of shape:
 
 ```aniproc
-shape my_shape1 is square
-shape myShape2 is circle
+shape My_shape1 is square
+shape Banner is rectangle with width 160, height 60
+shape MyShape2 is circle
 ```
 
 > [!TIP]
-> Names may use letters, numbers, and underscores, and cannot start with a number (for example `blue_card2`, `_temp`). Avoid lowercase built-in words like `is`, `move`, `shape`, or `square` as names. `aniproc` is case-sensitive: shape kinds are always written in lowercase (`square`, not `Square`).
+> **Start all custom names with an uppercase letter (`A-Z`).**
+> Every name you invent—for shapes, groups, points, paths, variables, collections, or activities—must start with a capital letter and use only letters, numbers, and underscores (for example `BlueCard2`, `My_shape1`, `StartSpot`). Because built-in words and shape kinds are always lowercase (`square`, not `Square`), starting your names with an uppercase letter guarantees they never clash with built-in language words.
 
 ---
 
 ### 3. Styling, Placing & Labeling Shapes
 
-Every shape automatically starts with sensible default styling so it appears right away. When you want to customize how a shape looks or where it sits, you can configure:
+Every shape automatically starts centered at `(320, 180)` (`center`) with a sky-blue fill (`"#38bdf8"`) and dark slate border (`"#1e293b"`, weight `2`) so it appears right away. When you want to customize how a shape looks or where it sits, you can configure:
 
 - **`border`** (`color` and `weight`)
 - **`background`** (`color`)
 - **`text`** (`color`, `weight`, and `format` such as `bold`, `italics`, `underline`, or `normal`)
 
 *(All `HEX`, `RGB`, and `RGBA` color values are written inside quotes as strings—for example, `"#12aabb"`, `"rgb(10, 20, 30)"`, or `"rgba(10, 20, 30, 0.1)"`.)*
-- **`position`** (`vertical` and `horizontal`, or `center`)
-- **`anchor`** (which point of the shape's box sits on `position`—defaults to `center`, or edges/corners like `top-left`, `bottom`, `right`)
+- **`position`** (`position at (horizontal, vertical)` using explicit parentheses, `position at MyPoint`, or any compass spot from `up`, `center`, `down`, `left`, `right` and space-separated pairs like `position at up left` or `position at down right`; use `current` to leave one coordinate unchanged, such as `(current, 50)`)
+- **`anchor`** (which point of the shape's box sits on `position`—uses the exact same space-separated compass words, defaulting to `center`, or edges/corners like `anchor up left`, `anchor down`, `anchor right`)
 - **`orientation`** (rotation angle in `deg` or `rad`)
-- **Shape dimensions** (such as `length` for a `square` or `radius` for a `circle`)
+- **Shape dimensions** (`length` for a `square`; `width` and `height` for a `rectangle`; `radius` for a `circle`; `hypotenuse`, `adjacent`, and `opposite` for a 3-sided `triangle`; or `major` and `minor` for an `oval`)
 
 #### How the canvas measures position, `anchor`, and `size`
 
 - **Responsive `640 × 360` canvas with frame clipping**: Every `aniproc` block draws on a `640 × 360` (`16:9`) logical pixel canvas that scales automatically to fit the width of your Obsidian note, so coordinates look the same on desktop and mobile. Anything moving past the canvas borders is neatly clipped at the frame edge so shapes can glide on and off screen without shifting your surrounding notes.
-- **Top-left is `(0, 0)`**: Just like reading a page, `0 vertical` is the **top edge** and `0 horizontal` is the **left edge** of the drawing area (`position center` sits at `180 vertical` and `320 horizontal`).
-  - Larger **`horizontal`** numbers place a shape further to the **right** (`move ... right` adds to `horizontal`; `move ... left` subtracts from it).
-  - Larger **`vertical`** numbers place a shape further **down** (`move ... down` adds to `vertical`; `move ... up` subtracts from it toward `0`).
-- **Center anchor by default**: By default, a shape's `position` places the **center of its wrapping box** (`anchor center`). If you prefer to line up a corner or edge instead, set `anchor` (for example, `anchor top-left`).
+- **Top-left is `(0, 0)` in `(horizontal, vertical)` order**: Coordinates are always written inside parentheses as **`(horizontal, vertical)`**—`0` horizontal is the **left edge**, `0` vertical is the **top edge**, and `position at center` sits at `(320, 180)`.
+  - Larger **`horizontal`** numbers (first slot) place a shape further to the **right** (`move ... right` adds to `horizontal`; `move ... left` subtracts from it).
+  - Larger **`vertical`** numbers (second slot) place a shape further **down** (`move ... down` adds to `vertical`; `move ... up` subtracts from it toward `0`).
+  - **Reading vs. setting**: `horizontal` and `vertical` words are used **only when reading** a coordinate (`position vertical from Card`); setting a position always uses `position at (horizontal, vertical)` (write `current` for any slot you do not want to change, e.g., `position at (current, 50)`).
+- **Center anchor & unified `up` / `down` compass words**: By default, a shape's `position` places the **center of its wrapping box** (`anchor center`). Both `position at` and `anchor` use the same vertical words as `move`—**`up`** and **`down`** (`top` and `bottom` are not used)—alongside `center`, `left`, `right`, and space-separated pairs in either order (`up left` = `(0, 0)`, `center` = `(320, 180)`, `down right` = `(640, 360)`). To tuck a card flush into the top-left corner of the canvas, pair `with position at up left, anchor up left`.
+
+> [!WARNING]
+> **Do not pair two words from the same axis.**
+> Compass pairs must combine one vertical word (`up`, `center`, `down`) and one horizontal word (`left`, `center`, `right`) separated by a space (no hyphens). Contradictory pairs such as `up down`, `down up`, `left right`, or `right left` (as well as retired words `top` and `bottom`) are rejected with a syntax error before the animation starts.
+
 - **The wrapping box (`size`)**: Every drawn element is enclosed by an automatic rectangular frame—its **wrapping box**—that hugs its outermost pixels:
   - `size width` is the horizontal pixel span (the difference between the element's first leftmost pixel and last rightmost pixel).
   - `size height` is the vertical pixel length (the difference between the element's first topmost pixel and last bottommost pixel).
-  - Because `aniproc` measures `size` automatically from the pixels actually drawn on screen (including if a shape rotates or uses a thicker border), `size` is **read-only**—and if a shape is hidden (`none position`), its `size` is **`0`**. To set a shape's dimensions, configure its own geometry properties (like `length` or `radius`) or animate it with `resize`.
+  - Because `aniproc` measures `size` automatically from the pixels actually drawn on screen (including if a shape rotates or uses a thicker border), `size` is **read-only**—and if a shape is hidden (`none position`) or an empty `group`, its `size` is **`0`**. To set a shape's dimensions, configure its own geometry properties (like `length`, `radius`, or a triangle's `hypotenuse`, `adjacent`, and `opposite`) or animate it with `resize`.
 
 #### Styling right away (`with`) or later (`have`)
 
 Add `with` on the same line when creating a shape, or use `have` on a later line to update it:
 
 ```aniproc
-shape badge is square with border "#ff22ff" color
+shape Badge is square with border "#ff22ff" color
 
-shape dot is circle
-dot have border "#0f02ff" color
+shape Dot is circle
+Dot have border "#0f02ff" color
 ```
 
 When setting several details at once:
@@ -126,7 +135,7 @@ When setting several details at once:
 - Use a **comma (`,`)** to separate different property groups (like `border`, `background`, and `position`).
 
 ```aniproc
-shape heroCircle is circle with border "#0343da" color and 2 weight, background "#234211" color, position 200 vertical and 10 horizontal
+shape HeroCircle is circle with border "#0343da" color and 2 weight, background "#234211" color, position at (10, 200)
 ```
 
 #### Adding text inside a shape (`contains`)
@@ -134,31 +143,31 @@ shape heroCircle is circle with border "#0343da" color and 2 weight, background 
 Use `contains` with quoted text to put a caption inside any shape:
 
 ```aniproc
-heroCircle contains "Start Here"
+HeroCircle contains "Start Here"
 ```
 
 #### Removing a default style (`none`)
 
-If you want to turn off a default visual style—such as removing a border completely—use `none`:
+If you want to turn off an optional visual or placement setting—such as `border`, `background`, `text`, `position`, `anchor`, or `draw` on a `path`—use `none`:
 
 ```aniproc
-heroCircle have none border
+HeroCircle have none border
 ```
 
 > [!CAUTION]
-> Using `none position` hides the shape from view (it still exists in your script, off-display, with a `size` of `0`). Applying `none` to only `vertical` resets it to `0` (the **top edge**), and applying `none` to only `horizontal` resets it to `0` (the **left edge**).
+> Using `none position` hides the shape from view (it still exists in your script, off-display, with a `size` of `0`). To reset just one axis to `0` while keeping the other coordinate unchanged, use `current`: `HeroCircle have position at (0, current)` (left edge) or `HeroCircle have position at (current, 0)` (top edge).
 
 #### Overlapping shapes (`front`, `back`, and `goes`)
 
 When shapes overlap on the canvas, **newer shapes appear on top of older shapes** by default. To change which shape sits in front or behind—either relative to another shape or across the whole view—use `goes` (or set `front` / `back` with `with` and `have`):
 
 ```aniproc
-shape sun is circle with background "#ffcc00" color, position 100 vertical and 140 horizontal
-shape planet is circle with background "#38bdf8" color, position 100 vertical and 60 horizontal
+shape Sun is circle with background "#ffcc00" color, position at (140, 100)
+shape Planet is circle with background "#38bdf8" color, position at (60, 100)
 
-move planet 160 right in 2 seconds # Passes in front of sun
-planet goes back from sun
-move planet 160 left in 2 seconds # Returns behind sun
+move Planet 160 right in 2 seconds # Passes in front of Sun
+Planet goes back from Sun
+move Planet 160 left in 2 seconds # Returns behind Sun
 ```
 
 📖 *Full property, geometry & layering specs: [Chapter 3 — Shapes & Properties](docs/03-shapes-and-properties.md) · [Chapter 7 — Visual Hierarchy & Shape Grouping](docs/07-hierarchy-and-grouping.md)*
@@ -169,27 +178,27 @@ move planet 160 left in 2 seconds # Returns behind sun
 
 While `with` and `have` change a shape **instantly**, four animation instructions transition a shape **smoothly over time**:
 
-- **`move`** — glides a shape `up`, `down`, `left`, or `right`
-- **`resize`** — scales a specific shape dimension (like `length` or `radius`) or its wrapping-box `size` using a decimal (`1.5`) or percentage (`150 percent`)
+- **`move`** — glides a shape `up`, `down`, `left`, or `right` (in pixels or canvas `percent`, e.g., `25 percent right`)
+- **`resize`** — scales a specific shape dimension (like `length` or `radius`) or its wrapping-box `size` using a positive decimal (`1.5`) or percentage (`150 percent`, strictly `> 0`)
 - **`rotate`** — spins a shape `left` or `right` by degrees (`deg`) or radians (`rad`)
 - **`recolor`** — blends a specific color property (`background`, `border`, or `text`) to a new color string
 
 ```aniproc
-shape a_circle is circle with position 100 vertical and 100 horizontal
-move a_circle 20 up and 10 left
-move a_circle 20 down
+shape A_circle is circle with position at (100, 100)
+move A_circle 20 up and 10 left
+move A_circle 20 down
 
-shape box is square with background "#1e293b" color, position 180 vertical and 140 horizontal
-recolor box background "#ff0000" in 2 seconds
-resize box length 1.5
-resize box size 150 percent with pivot at top-left
+shape Box is square with background "#1e293b" color, position at (140, 180)
+recolor Box background "#ff0000" in 2 seconds
+resize Box length 1.5
+resize Box size 150 percent with pivot at up left
 ```
 
-*(Note: When resizing wrapping-box `size`, you can add `with pivot at ...`—such as `top-left` or `center`—to pin which spot stays still as the shape grows or shrinks.)*
+*(Notes on `resize`: When resizing wrapping-box `size`, add `with pivot at ...`—such as `up left`, `center`, or `(40, 20)`—to pin which spot stays still. On symmetrical shapes like `square` and `circle`, resizing `size width` or `size height` scales both axes equally so they keep their shape—use `rectangle` or `oval` when you want to stretch just one side. Rotated elements scale along their own local width/height without skewing.)*
 
 #### Controlling speed and feel (`in` and `with`)
 
-If you omit the time or curve, every animation runs in **`0.3 seconds`** at a steady **`linear`** speed by default. You can customize how long an animation takes (`milliseconds`, `seconds`, or `minutes`) and pick a **transition curve**:
+If you omit the time or curve, every animation runs in **`0.3 seconds`** at a steady **`linear`** speed by default. You can customize how long an animation takes (`milliseconds`, `seconds`, or `minutes`; `0 seconds` snaps immediately while negative times stop with an error) and pick a **transition curve**:
 
 - `linear` — **(default)** steady, even speed
 - `ease` — gentle start and gentle stop
@@ -198,24 +207,27 @@ If you omit the time or curve, every animation runs in **`0.3 seconds`** at a st
 - `ease-in-out` — smooth start, faster middle, soft landing
 
 ```aniproc
-move a_circle 40 right in 2 seconds with ease-out
-rotate a_circle 45deg left in 500 milliseconds with ease
+move A_circle 40 right in 2 seconds with ease-out
+rotate A_circle 45deg left in 500 milliseconds with ease
 ```
 
 > [!TIP]
 > If you want two movements to use *different* motion curves, write them on two separate lines:
 > ```aniproc
-> move a_circle 20 left with ease-in
-> move a_circle 10 right with ease-out
+> move A_circle 20 left with ease-in
+> move A_circle 10 right with ease-out
 > ```
 
 #### Gliding to match another shape (`to` and `offset`)
 
-Instead of guessing pixel numbers, tell one shape to match another shape's position using `to`. Add `offset` if you want it to park right next to the target rather than directly on top of it:
+Instead of guessing pixel numbers, tell one shape to match another shape's position, rotation, dimensions (matching the same property or wrapping-box `size`), or active color using `to`. `move` aligns the moving shape's `position` (`anchor`) to the target's `position`—add `offset` (in pixels or canvas `percent`) if you want it to park right next to the target rather than directly on top of it:
 
 ```aniproc
-move square1 to square2 with 10 up offset and ease-out
+move Square1 to Square2 with 10 up offset and ease-out
+resize Square1 size width to Banner in 500 milliseconds
 ```
+
+*(Trying to match a hidden shape, an empty `group`, a shape property the target doesn't have, or a color set to `none` stops playback with a clear explanation.)*
 
 📖 *Detailed timing & transition specs: [Chapter 4 — Animations & Transitions](docs/04-animations.md)*
 
@@ -228,27 +240,27 @@ By default, `aniproc` plays animations **one after another**—each line finishe
 When you want an animation to start **without making the next line wait**, put **`async`** in front of it:
 
 ```aniproc
-shape spinner is square
-async move spinner 60 right in 2 seconds
-async rotate spinner 180deg right in 2 seconds
+shape Spinner is square
+async move Spinner 60 right in 2 seconds
+async rotate Spinner 180deg right in 2 seconds
 ```
 
-Here, `spinner` glides right and rotates **at the exact same time**.
+Here, `Spinner` glides right and rotates **at the exact same time**.
 
 > [!IMPORTANT]
-> `aniproc` prevents a shape from fighting with itself: if you run two `async move` steps on the *same* shape, the second `move` politely waits in line until the first `move` finishes. Different properties (like `move` + `rotate`) always run together in parallel.
+> `aniproc` prevents a shape from fighting with itself: if you run two `async move` steps (or two `async resize` steps) on the *same* shape, the second one politely waits in line until the first one finishes. Different channels—like `move` + `rotate`, or `recolor` on `background` + `recolor` on `border`—always run together in parallel.
 
 #### Adding pauses or waiting for `async` animations (`wait`)
 
 Use `wait` to hold the scene for a moment (defaulting to `0.3 seconds` if you omit the time), or write `wait async` to pause until every active `async` motion finishes before starting the next step:
 
 ```aniproc
-async move cardA 180 right in 1 seconds
-async move cardB 180 right in 2 seconds
+async move CardA 180 right in 1 seconds
+async move CardB 180 right in 2 seconds
 
 wait async # Waits until both cards finish moving
 wait 1 seconds # Holds the pose for 1 second
-cardA contains "Done!"
+CardA contains "Done!"
 ```
 
 #### Playback controls & friendly error messages
@@ -264,20 +276,20 @@ cardA contains "Done!"
 
 ### 6. Saving Numbers, Text & Random Values
 
-If you use the same number or label in several places, save it under a name with `number` or `string`, then plug it in anywhere using `$name` (or `${name}`). Numbers can be whole numbers, decimals, or negative (even in movements like `move card -10 right`):
+If you use the same number or label in several places, save it under an initial-uppercase name with `number` or `string`, then plug it in anywhere using `$Name` (or `${Name}`). Numbers can be whole numbers, decimals, or negative (even in movements like `move Card -10 right`):
 
 ```aniproc
-number startSpot is 10.5
-string greeting is "Hello"
+number StartSpot is 10.5
+string Greeting is "Hello"
 
-shape card is square with position $startSpot vertical
-card contains $greeting
+shape Card is square with position at (current, $StartSpot)
+Card contains $Greeting
 
-# Update an existing variable later using 'is'
-startSpot is 40
+# Update (mutate) an existing variable later using 'is'
+StartSpot is 40
 ```
 
-*(Wrap text in double quotes `"..."` or single quotes `'...'`, and put `\` before a quote if you need one inside the text. Numbers follow standard JavaScript precision limits.)*
+*(Wrap text in double quotes `"..."` or single quotes `'...'`, and put `\` before a quote if you need one inside the text. Numbers follow standard JavaScript precision limits. Updating a variable with `is` always modifies that existing variable—`aniproc` never silently creates hidden local copies.)*
 
 > [!WARNING]
 > While `aniproc` lets you reassign a variable with `is`, avoid switching a variable from a `number` to a `string` (or vice versa) mid-script—changing a variable's kind can cause unexpected behavior in later steps that rely on it.
@@ -287,10 +299,10 @@ startSpot is 40
 To combine several text variables or words with a separator between them, use `concatenate ... with`:
 
 ```aniproc
-string titlePrefix is "Step"
-string stepName is "One"
-string fullCaption is concatenate $titlePrefix, $stepName with ": "
-card contains $fullCaption # Shows "Step: One"
+string TitlePrefix is "Step"
+string StepName is "One"
+string FullCaption is concatenate $TitlePrefix, $StepName with ": "
+Card contains $FullCaption # Shows "Step: One"
 ```
 
 #### Calculating numbers (`operation` and math helpers)
@@ -298,12 +310,12 @@ card contains $fullCaption # Shows "Step: One"
 To keep animation lines clean and easy to read, **inline math is not written inside motion commands**. Instead, compute math on its own line with `operation of`, or use built-in helpers like `sin`, `cos`, `pow`, `sqrt`, `log`, and `round`:
 
 ```aniproc
-number baseOffset is 15
-number gap is 4
-number nextSpot is operation of (baseOffset + 10 * 2) - gap
+number BaseOffset is 15
+number Gap is 4
+number NextSpot is operation of (BaseOffset + 10 * 2) - Gap
 
-number waveHeight is sin of 45deg
-number roundedWave is round of waveHeight
+number WaveHeight is sin of 45deg
+number RoundedWave is round of WaveHeight
 ```
 
 #### Picking random numbers (`random`)
@@ -311,7 +323,7 @@ number roundedWave is round of waveHeight
 Pick a random number (including decimals) within an inclusive closed range—both `from` and `to` are required and included:
 
 ```aniproc
-number luckySpot is random from -10.5 to 20.5
+number LuckySpot is random from -10.5 to 20.5
 ```
 
 #### Automatic value conversions
@@ -323,7 +335,7 @@ number luckySpot is random from -10.5 to 20.5
 - **Collection (`set`) → Number**: Using a `set` where a `number` is expected gives **how many items** are in the collection (`0` when empty).
 - **Collection (`set`) → Text**: Using a `set` inside `contains` or `concatenate` converts its items to text and joins them with `", "` (for example, `"Plan, Draw, Animate"`).
 - **Shape → Point**: When working with `point` coordinates, using a visible `shape` where a `point` is expected snapshots the shape's current `position`.
-- **Point → Collection (`set`) & Text**: Using a `point` as text formats it as `"(vertical, horizontal)"`, and using a `point` where a `set` is expected splits it into `[vertical, horizontal]` so you can loop through its two coordinates with `while {value} in {set}`.
+- **Point → Collection (`set`) & Text**: Using a `point` as text formats it as `"(horizontal, vertical)"`, and using a `point` where a `set` is expected splits it into 1-based `[horizontal, vertical]` so you can loop through its two coordinates with `while {Value} in {Set}`.
 
 > [!WARNING]
 > **Incompatible type conversions stop playback with a runtime error.**
@@ -340,37 +352,43 @@ You can make your animation respond to where shapes currently are by indenting l
 #### Making a decision (`when ... then ... else`)
 
 ```aniproc
-number targetY is 10
-shape marker is square with position $targetY vertical
-shape arrowLeft is circle
-shape arrowUp is circle
+number TargetY is 10
+shape Marker is square with position at (current, $TargetY)
+shape ArrowLeft is circle
+shape ArrowUp is circle
 
-when position vertical from marker is ${targetY} then
-	move arrowLeft 10 left
+when position vertical from Marker is ${TargetY} then
+	move ArrowLeft 10 left
 else
-	move arrowUp 10 up
+	move ArrowUp 10 up
 ```
 
 #### Repeating while a condition holds (`while`)
 
-Because `0 vertical` is at the top of the canvas, starting at `50 vertical` places `block` lower down, and each `move block 10 up` step reduces `vertical` toward `topLimit`:
+Because `0` vertical is at the top of the canvas, starting at `(current, 50)` places `Block` lower down, and each `move Block 10 up` step reduces `position vertical` toward `TopLimit`:
 
 ```aniproc
-number topLimit is 10
-shape block is square with position 50 vertical
+number TopLimit is 10
+shape Block is square with position at (current, 50)
 
-while position vertical from block is greater or equals than ${topLimit}
-	move block 10 up
+while position vertical from Block is greater or equals than ${TopLimit}
+	move Block 10 up
 ```
 
-- Read a property from a shape with `from` (e.g., `position vertical from block`). When you only compare plain variables, no `from` is needed.
+- Read a property from a shape with `from` (e.g., `position vertical from Block`). When you only compare plain variables, no `from` is needed.
 - Compare values with plain words: `is`, `is not`, `is greater than`, `is less than`, `is greater or equals than`, `is less or equals than`.
 - Combine multiple checks with `and` or `or`. They are always read **left to right**, and brackets for grouping are not allowed.
 - Need more than two branches? Put another `when` inside the `else` block, indented one more tab.
-- Loops that never stop are allowed (great for spinners), and you can also loop through every element of a collection using **`while {element} in {set}`** (see [Section 8](#8-grouping-shapes--reusable-actions) below). Every `when`, `else`, or `while` block must have at least one step inside it, indented with **tabs** only (not spaces).
+- Loops that never stop are allowed (great for spinners), and you can also loop through every element of a collection using **`while {Element} in {Set}`** (see [Section 8](#8-grouping-shapes--reusable-actions) below). Every `when`, `else`, or `while` block must have at least one step inside it, indented with **tabs** only (not spaces).
+
+> [!NOTE]
+> **Good to know when comparing values (`is`, `greater`, `less`):**
+> - **Comparing text to a number checks text length**: Because non-numeric text converts to its character count when compared against a number, `"Hello" is 5` is **`true`** (5 letters)! When checking what words a text variable holds, compare it against quoted text (`$Greeting is "Hello"` or `$Stage is "5"`).
+> - **Comparing calculated decimals**: Decimal math follows standard computer floating-point precision, where `operation of 0.1 + 0.2` can leave a tiny rounding tail (`0.30000000000000004`) that does not match `is 0.3` exactly. Use `round` first or check ranges with `is greater than` / `is less than`.
+> - **Comparing colors**: Color checks compare the exact text characters (`"#ff0000"` does not match `"#FF0000"` or `"rgb(255, 0, 0)"`), so write colors in one consistent format throughout your script.
 
 > [!CAUTION]
-> Nothing written after a never-ending loop will run, so put it at the end of your animation. Always include a timed animation (without `async`) or a positive `wait` inside such a loop, otherwise it can freeze the view.
+> Nothing written after a never-ending loop will run, so put it at the end of your animation. Always include a timed animation (without `async`) or a positive `wait` inside such a loop—if a loop repeats more than `10,000` instant steps in a single frame without advancing time, `aniproc` halts playback safely with a friendly error instead of freezing Obsidian.
 
 📖 *Full comparison & loop specs: [Chapter 5 — Expressions & Control Flow](docs/05-control-flow.md)*
 
@@ -380,25 +398,25 @@ while position vertical from block is greater or equals than ${topLimit}
 
 #### Grouping items into a collection (`set`) and looping with `while ... in`
 
-Group several shapes (or numbers, or strings) together with `set ... of`, then step through every item in order using **`while {elementName} in {setName}`** (referencing the current item inside the tab-indented block as `$elementName`):
+Group several shapes (or numbers, or strings) together with `set ... of`, then step through every item in order using **`while {ElementName} in {SetName}`** (referencing the current item inside the tab-indented block as `$ElementName`). Across all of `aniproc`, **`while ... in` is the only instruction that creates a temporary local variable** (`ElementName`), which points directly to each item in the collection and disappears when the loop ends:
 
 ```aniproc
-set cards of card1, card2, card3, card4
+set Cards of Card1, Card2, Card3, Card4
 
-while card in cards
-	move $card to deckSpot with ease
+while Card in Cards
+	move $Card to DeckSpot with ease
 ```
 
-*(Keep all items in a `set` of the same kind—for example, all shapes—so every item supports the same actions. When using `point` values, `while coord in $myPoint` also works automatically by splitting the point into `[vertical, horizontal]`.)*
+*(Keep all items in a `set` of the same kind—for example, all shapes—so every item supports the same actions. When using `point` values, `while Coord in $MyPoint` also works automatically by splitting the point into `[horizontal, vertical]`.)*
 
-You can change a collection at any time, and pick or replace an item by its position:
+You can change a collection in place at any time, and pick or replace an item by its **1-based position** (`1` is the first item, `2` is the second, and so on—using `0`, an out-of-range position, or removing an item not in the collection stops playback with an explicit error):
 
 ```aniproc
-add card5 to cards
-remove card1 from cards
+add Card5 to Cards
+remove Card1 from Cards
 
-shape firstCard is get 0 item from cards
-item 0 from cards is card6
+shape FirstCard is get 1 item from Cards
+item 1 from Cards is Card6
 ```
 
 #### Combining shapes into one moving unit (`group`)
@@ -406,35 +424,35 @@ item 0 from cards is card6
 While a `set` is a checklist to loop through one item at a time, a **`group`** binds multiple shapes into **one combined visual object** that behaves just like a single shape—moving, rotating, resizing, hiding, and changing layers (`goes`) together while keeping their spacing intact:
 
 ```aniproc
-shape cabin is square with background "#3b82f6" color, position 40 vertical and 50 horizontal
-shape wheelLeft is circle with background "#111827" color, position 80 vertical and 45 horizontal
-shape wheelRight is circle with background "#111827" color, position 80 vertical and 85 horizontal
+shape Cabin is square with background "#3b82f6" color, position at (50, 40)
+shape WheelLeft is circle with background "#111827" color, position at (45, 80)
+shape WheelRight is circle with background "#111827" color, position at (85, 80)
 
-group car of cabin, wheelLeft, wheelRight
+group Car of Cabin, WheelLeft, WheelRight
 
-# Move or rotate the whole car together around its anchor (center by default)
-move car 150 right in 2 seconds with ease-in-out
-rotate car 15deg right
+# Move, rotate, or resize the whole Car together (pivots around its anchor by default, or use 'with pivot at ...' on resize)
+move Car 150 right in 2 seconds with ease-in-out
+rotate Car 15deg right
 ```
 
-- **Dynamic members**: Attach or detach shapes at any point with `add trailer to car` and `remove trailer from car`.
-- **Container-only styling (no inheritance)**: Styling a `group` (`car have border "#94a3b8" color`) draws an outer frame around the group's container box without overriding the individual colors of its member shapes.
+- **Dynamic members & empty groups**: Attach or detach shapes at any point with `add Trailer to Car` and `remove Trailer from Car`. If all members are removed so a `group` becomes empty, **the group is not displayed** (including any outer frame or caption, with `size` returning `0`) until a visible shape is added back.
+- **Container-only styling (no inheritance)**: Styling a `group` (`Car have border "#94a3b8" color`) draws an outer frame around the group's container box without overriding the individual colors of its member shapes.
 
 #### Saving reusable routines (`activity` and `do`)
 
-If you repeat the same choreography in multiple places, define an **`activity`** once and trigger it whenever you want with **`do`**:
+If you repeat the same choreography in multiple places, define an **`activity`** once and trigger it whenever you want with **`do`**. Activities pass every input **by reference** and **never create local variables**—any change you make to a parameter or outer variable inside an `activity` updates that original variable directly (declare all variables in your main script outside `activity`):
 
 ```aniproc
-activity alignShapes with movingShape, anchorShape
-	move $movingShape to $anchorShape with ease-out
+activity AlignShapes with MovingShape, AnchorShape
+	move $MovingShape to $AnchorShape with ease-out
 
-shape boxA is square with position 10 vertical
-shape boxB is square with position center
+shape BoxA is square with position at (current, 10)
+shape BoxB is square with position at center
 
-do alignShapes with boxA, boxB
+do AlignShapes with BoxA, BoxB
 ```
 
-If an activity needs no inputs, leave out `with` and just write `do pulseBanner`.
+If an activity needs no inputs, leave out `with` and just write `do PulseBanner`.
 
 📖 *Collections, composite groups & activity rules: [Chapter 6 — Collections & Activities](docs/06-collections-and-activities.md) · [Chapter 7 — Visual Hierarchy & Shape Grouping](docs/07-hierarchy-and-grouping.md)*
 
@@ -442,39 +460,43 @@ If an activity needs no inputs, leave out `with` and just write `do pulseBanner`
 
 ### 9. Points, Paths & Motion Routes
 
-#### Named coordinates (`point`) and `percent` positions
+#### Named coordinates (`point`, `current`, compass spots) and `percent` positions
 
-Save reusable coordinate pairs with **`point`** (using pixels or proportional **`percent`** values on the `640 × 360` canvas):
+Save reusable **`(horizontal, vertical)`** coordinate pairs in explicit parentheses—or compass spots like `up left` and `down right`—with **`point`** (using pixels, proportional **`percent`** values, or `current` to leave one coordinate unchanged):
 
 ```aniproc
-point centerSpot is 50 percent vertical and 50 percent horizontal
-point archPeak is 20 vertical and 160 horizontal
+point CenterSpot is center
+point CustomMid is (50 percent, 50 percent)
+point ArchPeak is (160, 20)
+ArchPeak is (current, 15) # Updates vertical to 15, keeping horizontal at 160
 ```
 
 #### Drawing straight lines and smooth curves (`path`, `draw`, `erase`)
 
-Create a single straight line on one line, or build a multi-segment route of straight lines and Bézier curves (`via` control points) inside a tab-indented **`path`** block. All step coordinates inside a `path` are **relative to the path's own `position`**:
+Create a single straight line on one line, or build a multi-segment route of straight lines and Bézier curves (`via` control points) inside a tab-indented **`path`** block. A `path` defaults to `position at up left` `(0, 0)` with its local `(0, 0)` aligned to `position`, and inline `(h, v)` / `point` steps are **relative to the path's `position`**:
 
 ```aniproc
-path divider is line from 0 vertical and 0 horizontal to 0 vertical and 200 horizontal with position 40 vertical and 20 horizontal
+path Divider is line from (0, 0) to (200, 0) with position at (20, 40)
 
-path trail with position 40 vertical and 40 horizontal, border "#2ec111" color and 2 weight and dashed style
-	start at 80 vertical and 0 horizontal
-	line to 80 vertical and 100 horizontal
-	curve to 20 vertical and 200 horizontal via archPeak
+path Trail with position at (40, 40), border "#2ec111" color and 2 weight and dashed style
+	start at (0, 80)
+	line to (100, 80)
+	curve to (200, 20) via ArchPeak
 	close
 ```
 
-- **Stroke & fill**: `border color` displays the stroke (`none border` hides it so the path acts as an invisible guide rail), and `background color` fills the shape only when the path ends with `close`.
-- **Revealing & erasing**: `draw trail in 2 seconds` and `erase trail in 1 seconds` temporarily override the path's stroke display state to reveal or retract the line until the animation finishes.
+*(Note: Named `point` variables like `ArchPeak` store plain `(h, v)` local offsets relative to the path's `position` and stay **live**—moving `ArchPeak` later bends `Trail` in real time! By contrast, writing a `shape` name or lowercase compass spot directly inside a `path` step—such as `line to Box1` or `line to center`—snapshots that exact canvas spot into the path's local coordinates when the `path` is created.)*
+
+- **Stroke & fill**: `border color` styles the stroke (`none border` disables it completely so the path acts as an invisible guide rail), and `background color` fills the shape only when the path ends with `close`.
+- **Revealing & erasing**: `erase Trail in 1 seconds` retracts the line to `0 percent` and leaves it hidden (keeping its `border color` saved), and `draw Trail in 2 seconds` reveals the line to `100 percent` and leaves it visible (use `none draw` in `with` if you want a path to start hidden before its first `draw`).
 
 #### Gliding along a path (`move ... along`)
 
 Make any shape or `group` travel along a `path` using **`along`** (with optional `facing` to steer along curves, `reverse`, `offset`, or `from ... percent to ... percent` partial ranges):
 
 ```aniproc
-shape orb is circle with background "#38bdf8" color
-move orb along trail in 4 seconds with ease-in-out and facing
+shape Orb is circle with background "#38bdf8" color
+move Orb along Trail in 4 seconds with ease-in-out and facing
 ```
 
 📖 *Full point, Bézier path & motion-path specs: [Chapter 8 — Points, Paths & Motion Paths](docs/08-points-and-paths.md)*
@@ -483,21 +505,21 @@ move orb along trail in 4 seconds with ease-in-out and facing
 
 ## Technical Language Reference
 
-Detailed technical specifications, exact syntax patterns, shape geometry tables, reserved keywords, and open specification templates live in the **[`docs/`](docs/README.md)** folder:
+Detailed technical specifications, exact syntax patterns, built-in default tables, shape geometry rules, and reserved keywords live in the **[`docs/`](docs/README.md)** folder:
 
 | Reference Chapter | What It Covers |
 | :--- | :--- |
 | **[Reference Overview & Notation](docs/README.md)** | Grammar notation (`{}`, `\|`, `[]`, `,`) and specification layout |
-| **[1. Lexical Structure & Formatting](docs/01-lexical-structure.md)** | Line rules, tab-only indentation, case sensitivity, identifiers, literals, and `#` comments |
-| **[2. Types, Variables & Built-in Helpers](docs/02-types-and-values.md)** | Core types, `$var` / `${var}` substitution, math/string helpers, and the type compatibility matrix |
-| **[3. Shapes & Properties](docs/03-shapes-and-properties.md)** | Top-left `(0, 0)` coordinates, `anchor`, wrapping-box `size`, `square`/`circle`/`triangle`/`oval` specs, `with`/`have`, and `none` |
+| **[1. Lexical Structure & Formatting](docs/01-lexical-structure.md)** | Line rules, tab-only indentation, case sensitivity, initial-uppercase `[A-Z]` identifiers, literals, and `#` comments |
+| **[2. Types, Variables & Built-in Helpers](docs/02-types-and-values.md)** | Core types, `is` mutation, `$Var` / `${Var}` substitution, math/string helpers, and the type compatibility matrix |
+| **[3. Shapes & Properties](docs/03-shapes-and-properties.md)** | Top-left `(0, 0)` coordinates, `position at (h, v)`, `up`/`down` compass indicators, `current`, `anchor`, wrapping-box `size`, 5 shapes (SSS `triangle`), `with`/`have`, `none`, and built-in defaults |
 | **[4. Animations & Transitions](docs/04-animations.md)** | `move`, `resize`, `rotate`, `recolor`, duration units, curves, `pivot at`, and `to` / `offset` |
-| **[5. Expressions & Control Flow](docs/05-control-flow.md)** | Property lookups with `from`, comparisons, `and`/`or`/`not`, `when`, and `while` |
-| **[6. Collections & Activities](docs/06-collections-and-activities.md)** | Homogeneous `set` collections, `add`/`remove`, indexing, `while ... in`, and `activity` / `do` routines |
-| **[7. Visual Hierarchy & Shape Grouping](docs/07-hierarchy-and-grouping.md)** | Overlap ordering (`front`, `back`, `goes`), composite `group` objects, container-only styling, and anchor-pivoted motion |
-| **[8. Points, Paths & Motion Paths](docs/08-points-and-paths.md)** | Named `point` type, general `percent` unit, relative Bézier/line `path` blocks, `draw`/`erase`, and `move ... along` |
+| **[5. Expressions & Control Flow](docs/05-control-flow.md)** | Property lookups with `from`, comparisons & type/float notes, `and`/`or`/`not`, `when`, and `while` |
+| **[6. Collections & Activities](docs/06-collections-and-activities.md)** | 1-based `set` collections, `add`/`remove`, indexing, `while ... in` local items, and pass-by-reference `activity` / `do` routines |
+| **[7. Visual Hierarchy & Shape Grouping](docs/07-hierarchy-and-grouping.md)** | Overlap ordering (`front`, `back`, `goes`), composite `group` objects (hidden when empty), container-only styling, and anchor-pivoted motion |
+| **[8. Points, Paths & Motion Paths](docs/08-points-and-paths.md)** | Parenthesized `(horizontal, vertical)` `point` type, `up`/`down` compass indicators, `current`, general `percent` unit, Bézier/line `path` blocks, `draw`/`erase`, and `move ... along` |
 | **[9. Execution Model, Canvas, Playback & Error Handling](docs/09-execution-model.md)** | Sequential playback, `async` queues, `wait` / `wait async`, `640 × 360` clipped canvas, Play/Pause & Stop, and error tips |
-| **[10. Keywords & Grammar Reference](docs/10-keywords-and-grammar.md)** | Complete 59-keyword catalog and consolidated syntax cheat sheet |
+| **[10. Keywords & Grammar Reference](docs/10-keywords-and-grammar.md)** | Complete 81-keyword catalog and consolidated syntax cheat sheet |
 
 Draft designs for upcoming language releases live in `docs/proposals/`:
 - **[Line Connectors *(Future Release)*](docs/proposals/line-connectors.md)** — Live shape-to-shape `connector` lines (`line`, `elbow`, `curve`), wrapping-box anchors, and arrowheads.
