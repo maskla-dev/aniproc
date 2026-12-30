@@ -532,7 +532,8 @@ The technical specification in **[`docs/`](docs/Home.md)** is structured flat fo
 | `npm install` | Install development dependencies |
 | `npm run typecheck` | Run TypeScript strict type-checking (`tsc --noEmit`) |
 | `npm run build` | Emit ES module output and `.d.ts` declarations to `dist/` |
-| `npm run lint` | Run ESLint checks across `src/` |
+| `npm run lint` | Run ESLint checks across `src/` and `tests/` |
+| `npm test` | Build `dist/` and run the `node:test` specification, unit, integration, and regression suites under `tests/` |
 
 ### Automated GitHub Wiki Sync
 

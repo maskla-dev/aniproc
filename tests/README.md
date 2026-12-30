@@ -1,15 +1,16 @@
-# `aniproc-core` Test Suite Specification & Todo Skeletons (Sections 1–11)
+# `aniproc-core` Test Suite Specification & Reconciled Suites (`v0.1.0`)
 
-> **Design-Only Status (`v0.1.0`):**
-> This directory contains **pure test-set designs and `node:test` `describe` / `it.todo` skeletons** covering every rule across Chapters 1–11 of the [`aniproc` Language Specification](../docs/Home.md).
-> - **Zero implementation:** No assertions, helper utilities, fixture files, or `src/` modules are implemented yet.
-> - **Empty `fixtures/` directory:** [`tests/fixtures/`](./fixtures/) contains only `.gitkeep`. Every planned `.aniproc` fixture path, input script, and expected token/AST/snapshot/diagnostic contract is documented directly inside its corresponding `tests/0X-*.test.ts` design header and rule blocks.
+> **Reconciled Suite Status (`v0.1.0`):**
+> This directory unifies the **461 deterministic `[TC-<Chapter>.<Section>-<NN>]` chapter specification cases** across Chapters 1–11 of the [`aniproc` Language Specification](../docs/Home.md) with classified **unit**, **integration**, and **regression** suites:
+> - **Implemented `[TC-*]` cases + `it.todo` templates:** Verified tests covering core lexical, parser, geometry, type-conversion, animation, control-flow, collection/activity, hierarchy/group, path, execution-model, keyword/grammar, and DFA state-machine contracts are implemented in place inside `tests/01-*.test.ts` through `tests/11-*.test.ts`, while remaining cases stay marked as `it.todo(...)` templates for upcoming fixture authoring.
+> - **Classified supplementary suites:** Direct module-API unit tests (`tests/unit/`), end-to-end documentation conformance examples (`tests/integration/`), and frame-step / group-scaling regressions (`tests/regression/`) are organized alongside the chapter templates.
+> - **Fixtures directory:** [`tests/fixtures/`](./fixtures/) currently holds `.gitkeep` ready for `.aniproc` fixture authoring.
 
 ---
 
-## Suite Map & Specification Traceability
+## 1. Chapter Specification Suites (Sections 1–11)
 
-| Test Skeleton File | Specification Chapter | Covered Sections & Rules | Target Core Modules | Planned Fixture Namespace |
+| Test Suite File | Specification Chapter | Covered Sections & Rules | Target Core Modules | Planned Fixture Namespace |
 | :--- | :--- | :--- | :--- | :--- |
 | [`01-lexical-structure.test.ts`](./01-lexical-structure.test.ts) | [1. Lexical Structure & Formatting](../docs/01-Lexical-Structure.md) | §§1.1–1.6 (one-step-per-line, tab-only blocks, case sensitivity, `[A-Z]` identifiers, literals/units, `#` comments) | `lexer`, `diagnostics` | `tests/fixtures/01-lexical/` |
 | [`02-types-and-values.test.ts`](./02-types-and-values.test.ts) | [2. Types, Variables & Built-in Helpers](../docs/02-Types-and-Values.md) | §§2.1–2.6 (7 core types, IEEE 754 bounds, `is` mutation & scoping, `$`/`${}`, `random`, `concatenate`, `operation of`, 13 math helpers, 7×7 conversion matrix) | `parser`, `runtime`, `diagnostics` | `tests/fixtures/02-types/` |
@@ -25,16 +26,27 @@
 
 ---
 
-## Test Case Design Conventions
+## 2. Classified Supplementary Suites
 
-1. **Deterministic Case IDs (`[TC-<Chapter>.<Section>-<NN>]`)**: Every `it.todo(...)` entry carries a unique identifier mapping directly to its specification section (for example, `[TC-03.4-05]` maps to Chapter 3 §3.4).
+| Suite File | Classification | Scope & Purpose |
+| :--- | :--- | :--- |
+| [`unit/geometry.test.ts`](./unit/geometry.test.ts) | **Unit** | Direct unit verification of exported `src/geometry` helpers: compass math, SSS triangle solver, rotated wrapping boxes, scale-factor solvers, analytical quadratic/cubic Bézier bounds, arc-length LUT sampling, color parsing/interpolation, and cubic-bezier easing. |
+| [`unit/lexer-and-parser-api.test.ts`](./unit/lexer-and-parser-api.test.ts) | **Unit** | Public `isValidIdentifier`, operator punctuation tokenization, multi-line lexical error recovery, `parse()`/`validate()` multi-diagnostic parity, and exclusion of out-of-scope future proposals (`Proposal-Line-Connectors`, `S1–S5`). |
+| [`integration/conformance-examples.test.ts`](./integration/conformance-examples.test.ts) | **Integration** | Multi-chapter end-to-end storyboard scripts from [`README.md`](../README.md) and `docs/01`–`09` (`Sun`/`Planet` orbit layering, `Car`/`Trailer` dynamic grouping, `Cards` `while ... in`, `Trail` Bézier motion path with `facing`, `async` + `wait async`, `AlignShapes` `activity`). |
+| [`regression/challenger-regression.test.ts`](./regression/challenger-regression.test.ts) | **Regression** | Symmetrical `square`/`circle` member replication under `Group` `size height` / `size height to` resizing, plus frame-step invariance (`tick(1) × 1000` vs. `tick(1000)` vs. `0s`) across `Group` and `Path` off-center anchors and concurrent `async move` + `async rotate`. |
+
+---
+
+## 3. Test Case Design Conventions
+
+1. **Deterministic Case IDs (`[TC-<Chapter>.<Section>-<NN>]`)**: Every chapter test entry (`it(...)` or `it.todo(...)`) carries a unique identifier mapping directly to its specification section (for example, `[TC-03.4-05]` maps to Chapter 3 §3.4).
 2. **Four Verification Dimensions per Rule**:
    - **Valid / Canonical (`[Valid]`)**: Standard plain-English forms from the specification and examples.
    - **Boundary & Edge (`[Boundary]`)**: Exact thresholds (`0ms`, `10,000` zero-time loop cap, `640 × 360` edges, IEEE 754 limits, `0`-length paths, 1-based bounds `1` and `N`, symmetrical vs. 2-axis shapes).
    - **Syntax Rejection (`[SyntaxError]`)**: Pre-play static validation errors verifying `severity: "syntax"`, accurate 1-based `line` (and `column`), plain-language `message`, and actionable `fixTip` (zero partial execution).
    - **Runtime Rejection (`[RuntimeError]`)**: Mid-playback safety halts verifying `severity: "runtime"`, `state: "error"`, exact `line` (and `activity` call context when applicable), and plain-language root cause without raw JS stack traces.
 3. **Planned Fixture Layout (`tests/fixtures/`)**:
-   When fixture authoring begins in a later implementation phase, fixture files will populate:
+   When fixture authoring begins in the next development phase, fixture files will populate:
    ```text
    tests/fixtures/
      .gitkeep
