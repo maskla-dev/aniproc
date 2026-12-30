@@ -73,7 +73,10 @@ describe("Section 8: Points, Paths & Motion Paths (docs/08-Points-and-Paths.md)"
         assert.deepEqual(snap.points?.P, { horizontal: 640, vertical: 360 });
       });
 
-      it.todo("[TC-08.1-02] [Valid] stores only raw numeric `(horizontal, vertical)` coordinates without hidden coordinate-space metadata");
+      it("[TC-08.1-02] [Valid] stores only raw numeric `(horizontal, vertical)` coordinates without hidden coordinate-space metadata", () => {
+        const snap = runAll(["point Mid is center", "point Copy is (320, 180)", 'string Eq is "no"', "when Mid is Copy then", '\tEq is "yes"'].join("\n"));
+        assert.equal(snap.variables?.Eq, "yes");
+      });
 
       it("[TC-08.1-03] [Valid] preserves existing axis coordinate on reassignment with `current` (`Peak is (current, 40)`), and defaults `current` to `0` on a brand-new `point` (`point P is (current, 40)` -> `(0, 40)`)", () => {
         const snap = runAll(
@@ -83,21 +86,63 @@ describe("Section 8: Points, Paths & Motion Paths (docs/08-Points-and-Paths.md)"
         assert.deepEqual(snap.points?.Fresh, { horizontal: 0, vertical: 75 });
       });
 
-      it.todo("[TC-08.1-04] [Valid] reads `horizontal from {PointId}` and `vertical from {PointId}` in conditions while rejecting `horizontal`/`vertical` in point declaration syntax");
+      it("[TC-08.1-04] [Valid] reads `horizontal from {PointId}` and `vertical from {PointId}` in conditions while rejecting `horizontal`/`vertical` in point declaration syntax", () => {
+        const snap = runAll(
+          [
+            "point Pt is (42, 84)",
+            'string Ok is "no"',
+            "when horizontal from Pt is 42 and vertical from Pt is 84 then",
+            '\tOk is "yes"',
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.Ok, "yes");
+        assert.equal(parse("point Pt is horizontal 42").ast, null);
+      });
 
       it("[TC-08.1-05] [Valid] animates a `point` smoothly via `[async] move {PointId} {amount} {direction}` (in pixels or canvas-axis `percent`)", () => {
         const snap = runAll(["point Pt is (100, 100)", "move Pt 25 percent right and 40 up in 200 milliseconds"].join("\n"));
         assert.deepEqual(snap.points?.Pt, { horizontal: 260, vertical: 60 });
       });
 
-      it.todo("[TC-08.1-06] [SyntaxError] rejects coordinate pair literals missing enclosing parentheses `(...)` across `point`, `position at`, `start at`, `line to`, `curve to`, `via`, and `pivot at`");
+      it("[TC-08.1-06] [SyntaxError] rejects coordinate pair literals missing enclosing parentheses `(...)` across `point`, `position at`, `start at`, `line to`, `curve to`, `via`, and `pivot at`", () => {
+        for (const src of [
+          "point P is 10, 20",
+          "shape S is square with position at 10, 20",
+          "path P\n\tstart at 0, 0\n\tline to (10, 0)",
+          "resize S size 2 with pivot at 10, 20",
+        ]) {
+          assert.equal(parse(src).ast, null, `Expected rejection for:\n${src}`);
+        }
+      });
     });
   });
 
   describe("§8.2 General `percent` Unit", () => {
     describe("Rules 8.2.1–8.2.2: `640 × 360` canvas-axis `percent`, `resize` multiplier `percent`, arc-length `along` `percent`, and syntax-disallowed contexts", () => {
-      it.todo("[TC-08.2-01] [Valid] resolves `{n} percent` in canvas positions, `point`s, local `path` `(h, v)` steps, `move` deltas, and `offset` modifiers against `640` horizontal and `360` vertical");
-      it.todo("[TC-08.2-02] [Valid] resolves `{n} percent` in `resize` as scale factor `n / 100` (`> 0`), and in `move ... along ... from {s} percent to {e} percent` as total path arc-length percentage");
+      it("[TC-08.2-01] [Valid] resolves `{n} percent` in canvas positions, `point`s, local `path` `(h, v)` steps, `move` deltas, and `offset` modifiers against `640` horizontal and `360` vertical", () => {
+        const snap = runAll(
+          [
+            "point P is (25 percent, 50 percent)",
+            "shape S is square with position at (10 percent, 25 percent)",
+            "move S 10 percent right in 0 seconds",
+          ].join("\n"),
+        );
+        assert.deepEqual(snap.points?.P, { horizontal: 160, vertical: 180 });
+        assert.deepEqual(getNode(snap, "S").position, { horizontal: 128, vertical: 90 });
+      });
+
+      it("[TC-08.2-02] [Valid] resolves `{n} percent` in `resize` as scale factor `n / 100` (`> 0`), and in `move ... along ... from {s} percent to {e} percent` as total path arc-length percentage", () => {
+        const snap = runAll(
+          [
+            "shape S is square with length 80, border 0 weight",
+            "resize S length 150 percent in 0 seconds",
+            "path R is line from (0, 0) to (200, 0)",
+            "move S along R from 25 percent to 75 percent in 0 seconds",
+          ].join("\n"),
+        );
+        assert.deepEqual(getNode(snap, "S").geometry, { kind: "square", length: 120 });
+        assertNear(getNode(snap, "S").position?.horizontal ?? 0, 150);
+      });
 
       it("[TC-08.2-03] [SyntaxError] rejects `percent` inside `operation of`, all 13 math helpers, `border weight`, `text weight`, and static shape geometry assignments (`with length 50 percent`, `have radius 25 percent`)", () => {
         expectSyntaxDiag("number X is operation of 10 + 50 percent", "E_SYN_DISALLOWED_PERCENT", 1);
@@ -162,7 +207,20 @@ describe("Section 8: Points, Paths & Motion Paths (docs/08-Points-and-Paths.md)"
         assertNear(route.size.height, 100);
       });
 
-      it.todo("[TC-08.3-05] [Valid] evaluates `point P is center` (`(320, 180)`) inside `path Trail with position at (40, 40)` at local `(320, 180)` (canvas `(360, 220)`), whereas direct `line to center` snapshots canvas `(320, 180)` to local `(280, 140)` at creation");
+      it("[TC-08.3-05] [Valid] evaluates `point P is center` (`(320, 180)`) inside `path Trail with position at (40, 40)` at local `(320, 180)` (canvas `(360, 220)`), whereas direct `line to center` snapshots canvas `(320, 180)` to local `(280, 140)` at creation", () => {
+        const snap = runAll(
+          [
+            "point P is center",
+            "path Trail with position at (40, 40)",
+            "\tstart at (0, 0)",
+            "\tline to P",
+            "\tline to center",
+          ].join("\n"),
+        );
+        const segs = getNode(snap, "Trail").pathData?.segments ?? [];
+        assert.deepEqual(segs[0]?.to, { horizontal: 320, vertical: 180 });
+        assert.deepEqual(segs[1]?.to, { horizontal: 280, vertical: 140 });
+      });
 
       it("[TC-08.3-06] [Valid] snapshots direct `shape` targets (`line to Box1`) into static local path coordinates (`Box1.position - Path.position`) at `path` creation so moving `Box1` later does not deform the path", () => {
         const snap = runAll(
@@ -179,10 +237,55 @@ describe("Section 8: Points, Paths & Motion Paths (docs/08-Points-and-Paths.md)"
         assertNear(seg?.to.vertical ?? 0, 30);
       });
 
-      it.todo("[TC-08.3-07] [RuntimeError] halts with a runtime error when a `path` step directly references a `shape` whose `position` is currently `none`");
-      it.todo("[TC-08.3-08] [Valid] defaults `path` to `position at up left` `(0, 0)` with local `(0, 0)` aligned to `position` (translating all segments together when `path` moves, and pivoting `rotate`/`resize` around `anchor` or `pivot at`)");
-      it.todo("[TC-08.3-09] [Valid] styles `border color`, `border weight`, and `border style` (`solid | dashed | dotted`), hides stroke on `none border`, and renders `background color` fill only when the path ends with `close` (no fill on open paths)");
-      it.todo("[TC-08.3-10] [Valid] exposes read-only wrapping-box `size` (`width`, `height`, `0` when `none position`) and read-only total arc `length` via `from`");
+      it("[TC-08.3-07] [RuntimeError] halts with a runtime error when a `path` step directly references a `shape` whose `position` is currently `none`", () => {
+        const err = runAll(
+          ["shape HiddenBox is square with none position", "path P", "\tstart at (0, 0)", "\tline to HiddenBox"].join(
+            "\n",
+          ),
+        );
+        assert.equal(err.state, "error");
+        assert.equal(err.error?.code, "E_RUN_HIDDEN_TARGET");
+      });
+
+      it("[TC-08.3-08] [Valid] defaults `path` to `position at up left` `(0, 0)` with local `(0, 0)` aligned to `position` (translating all segments together when `path` moves, and pivoting `rotate`/`resize` around `anchor` or `pivot at`)", () => {
+        const snap = runAll(
+          ["path P is line from (0, 0) to (100, 0) with border 0 weight", "move P 50 right and 20 down in 0 seconds"].join(
+            "\n",
+          ),
+        );
+        const p = getNode(snap, "P");
+        assert.deepEqual(p.position, { horizontal: 50, vertical: 20 });
+        assert.deepEqual(p.bounds, { minX: 50, minY: 20, maxX: 150, maxY: 20 });
+      });
+
+      it("[TC-08.3-09] [Valid] styles `border color`, `border weight`, and `border style` (`solid | dashed | dotted`), hides stroke on `none border`, and renders `background color` fill only when the path ends with `close` (no fill on open paths)", () => {
+        const snap = runAll(
+          [
+            'path OpenP is line from (0, 0) to (100, 0) with border "#ff0000" color and 3 weight and dotted style, background "#22c55e" color',
+            'path ClosedP with background "#22c55e" color',
+            "\tstart at (0, 0)",
+            "\tline to (100, 0)",
+            "\tline to (100, 50)",
+            "\tclose",
+          ].join("\n"),
+        );
+        const open = getNode(snap, "OpenP");
+        assert.equal(open.borderStyle, "dotted");
+        assert.equal(open.backgroundColor, null);
+        assert.equal(getNode(snap, "ClosedP").backgroundColor, "#22c55e");
+      });
+
+      it("[TC-08.3-10] [Valid] exposes read-only wrapping-box `size` (`width`, `height`, `0` when `none position`) and read-only total arc `length` via `from`", () => {
+        const snap = runAll(
+          [
+            "path P is line from (0, 0) to (100, 0) with border 0 weight",
+            'string Ok is "no"',
+            "when length from P is 100 and size width from P is 100 then",
+            '\tOk is "yes"',
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.Ok, "yes");
+      });
     });
   });
 
@@ -228,14 +331,48 @@ describe("Section 8: Points, Paths & Motion Paths (docs/08-Points-and-Paths.md)"
         assert.equal(p2.borderStyle, "solid");
       });
 
-      it.todo("[TC-08.4-04] [Valid] queues multiple `draw` / `erase` calls sequentially on `{PathId}`'s `stroke reveal` channel while running in parallel with `async move`, `async rotate`, `async resize`, or `async recolor`");
-      it.todo("[TC-08.4-05] [RuntimeError] halts with a runtime error when `draw` or `erase` targets a non-`path` element (such as a `shape` or `group`)");
+      it("[TC-08.4-04] [Valid] queues multiple `draw` / `erase` calls sequentially on `{PathId}`'s `stroke reveal` channel while running in parallel with `async move`, `async rotate`, `async resize`, or `async recolor`", () => {
+        const engine = makeEngine(
+          [
+            "path P is line from (0, 0) to (100, 0) with none draw",
+            "async draw P in 1 seconds",
+            "async erase P in 1 seconds",
+            "async move P 100 right in 1 seconds",
+            "wait async",
+          ].join("\n"),
+        );
+        engine.play();
+        const at1s = engine.tick(1000);
+        assertNear(getNode(at1s, "P").pathData?.strokeRevealPercent ?? 0, 100);
+        assertNear(getNode(at1s, "P").position?.horizontal ?? 0, 100);
+        const at2s = engine.tick(1000);
+        assert.equal(at2s.state, "completed");
+        assertNear(getNode(at2s, "P").pathData?.strokeRevealPercent ?? 0, 0);
+      });
+
+      it("[TC-08.4-05] [RuntimeError] halts with a runtime error when `draw` or `erase` targets a non-`path` element (such as a `shape` or `group`)", () => {
+        const sErr = runAll("shape Box is square\ndraw Box");
+        assert.equal(sErr.state, "error");
+        const gErr = runAll("shape Box is square\ngroup G of Box\nerase G");
+        assert.equal(gErr.state, "error");
+      });
     });
   });
 
   describe("§8.5 Motion Paths (`move ... along`)", () => {
     describe("Rules 8.5.1–8.5.4: `move ... along` on visible/invisible paths, `facing`/`reverse`/`offset`/percentage slices, live LUT resampling, and `length == 0` guard", () => {
-      it.todo("[TC-08.5-01] [Valid] glides a `shape` or `group` from `0 percent` to `100 percent` arc length along a `path` (even when the path's stroke is hidden via `none border`, `none draw`, or `erase`)");
+      it("[TC-08.5-01] [Valid] glides a `shape` or `group` from `0 percent` to `100 percent` arc length along a `path` (even when the path's stroke is hidden via `none border`, `none draw`, or `erase`)", () => {
+        const snap = runAll(
+          [
+            "path Guide is line from (10, 20) to (110, 20) with none border, none draw",
+            "shape Orb is circle",
+            "move Orb along Guide in 200 milliseconds",
+          ].join("\n"),
+        );
+        assert.equal(snap.state, "completed");
+        assertNear(getNode(snap, "Orb").position?.horizontal ?? 0, 110);
+        assertNear(getNode(snap, "Orb").position?.vertical ?? 0, 20);
+      });
 
       it("[TC-08.5-02] [Valid] supports partial arc-length slices `from {start} percent to {end} percent` (including reverse-ordered slices and `reverse` modifier)", () => {
         const engine = makeEngine(
@@ -277,7 +414,25 @@ describe("Section 8: Points, Paths & Motion Paths (docs/08-Points-and-Paths.md)"
         assertNear(getNode(mid, "Mover").orientationDeg, -90);
       });
 
-      it.todo("[TC-08.5-05] [Valid] applies `{PathId}`'s active `position`, `anchor`, and `orientation` transform first, and resamples the normalized arc-length LUT on dirty frames when a live-bound `point` deforms `{PathId}` mid-travel");
+      it("[TC-08.5-05] [Valid] applies `{PathId}`'s active `position`, `anchor`, and `orientation` transform first, and resamples the normalized arc-length LUT on dirty frames when a live-bound `point` deforms `{PathId}` mid-travel", () => {
+        const engine = makeEngine(
+          [
+            "point EndPt is (100, 0)",
+            "path Route with position at (20, 20)",
+            "\tstart at (0, 0)",
+            "\tline to EndPt",
+            "shape Orb is circle",
+            "async move EndPt 100 down in 1 seconds",
+            "async move Orb along Route in 1 seconds",
+            "wait async",
+          ].join("\n"),
+        );
+        engine.play();
+        const end = engine.tick(1000);
+        assert.equal(end.state, "completed");
+        assertNear(getNode(end, "Orb").position?.horizontal ?? 0, 120);
+        assertNear(getNode(end, "Orb").position?.vertical ?? 0, 120);
+      });
 
       it("[TC-08.5-06] [Boundary] holds `{TargetId}` safely at the single path coordinate (plus any `offset`) without `0 / 0` `NaN` division and leaves `orientation` unchanged (even with `facing`) when total path arc `length == 0`", () => {
         const snap = runAll(

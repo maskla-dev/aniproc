@@ -102,16 +102,57 @@ describe("Section 3: Shapes & Properties (docs/03-Shapes-and-Properties.md)", ()
         assert.deepEqual(getNode(snap, "C1").position, { horizontal: 75, vertical: 50 });
       });
 
-      it.todo("[TC-03.1-04] [SyntaxError] rejects unknown or capitalized shape kinds (`shape A is polygon`, `shape A is Square`) with a lowercase shape fixTip");
+      it("[TC-03.1-04] [SyntaxError] rejects unknown or capitalized shape kinds (`shape A is polygon`, `shape A is Square`) with a lowercase shape fixTip", () => {
+        for (const src of ["shape A is polygon", "shape A is Square"]) {
+          const res = parse(src);
+          assert.equal(res.ast, null);
+          assert.ok(res.diagnostics.some((d) => d.severity === "syntax" && Boolean(d.fixTip)));
+        }
+      });
     });
   });
 
   describe("§3.2 Common Visual Properties (All Shapes)", () => {
     describe("Rule 3.2.1: Common editable properties (`border`, `text`, `background`, `position at`, `anchor`, `orientation`) and read-only (`position horizontal/vertical`, `size width/height`)", () => {
-      it.todo("[TC-03.2-01] [Valid] configures `border` (`color` HEX/RGB/RGBA string and `weight` number >= 0)");
-      it.todo("[TC-03.2-02] [Valid] configures `text` (`color` string, `weight` number > 0, and `format`: `normal | bold | italics | underline`)");
-      it.todo("[TC-03.2-03] [Valid] configures `background` (`color` HEX/RGB/RGBA string)");
-      it.todo("[TC-03.2-04] [Valid] configures `orientation` in degrees (`15deg`, `-90deg`) and radians (`1.570796rad`) normalized consistently");
+      it("[TC-03.2-01] [Valid] configures `border` (`color` HEX/RGB/RGBA string and `weight` number >= 0)", () => {
+        const snap = runToEnd('shape Sq is square with border "rgb(10, 20, 30)" color and 4 weight');
+        const sq = getNode(snap, "Sq");
+        assert.equal(sq.borderColor, "rgb(10, 20, 30)");
+        assert.equal(sq.borderWeight, 4);
+      });
+
+      it("[TC-03.2-02] [Valid] configures `text` (`color` string, `weight` number > 0, and `format`: `normal | bold | italics | underline`)", () => {
+        const snap = runToEnd(
+          [
+            'shape A is square with text "#ffcc00" color and 20 weight and bold format',
+            "shape B is square with text italics format",
+            "shape C is square with text underline format",
+          ].join("\n"),
+        );
+        assert.equal(getNode(snap, "A").textColor, "#ffcc00");
+        assert.equal(getNode(snap, "A").textWeight, 20);
+        assert.equal(getNode(snap, "A").textFormat, "bold");
+        assert.equal(getNode(snap, "B").textFormat, "italics");
+        assert.equal(getNode(snap, "C").textFormat, "underline");
+      });
+
+      it("[TC-03.2-03] [Valid] configures `background` (`color` HEX/RGB/RGBA string)", () => {
+        const snap = runToEnd('shape Sq is square with background "rgba(10, 20, 30, 0.5)" color');
+        assert.equal(getNode(snap, "Sq").backgroundColor, "rgba(10, 20, 30, 0.5)");
+      });
+
+      it("[TC-03.2-04] [Valid] configures `orientation` in degrees (`15deg`, `-90deg`) and radians (`1.570796rad`) normalized consistently", () => {
+        const snap = runToEnd(
+          [
+            "shape A is square with orientation 15deg",
+            "shape B is square with orientation -90deg",
+            "shape C is square with orientation 1.5707963267948966rad",
+          ].join("\n"),
+        );
+        assertNear(getNode(snap, "A").orientationDeg, 15);
+        assertNear(getNode(snap, "B").orientationDeg, -90);
+        assertNear(getNode(snap, "C").orientationDeg, 90, 1e-4);
+      });
 
       it("[TC-03.2-05] [SyntaxError] rejects direct assignment to read-only `size` (`Box have size 100 width`, `with size width 100`)", () => {
         expectSyntaxDiag("Box have size width 100", "E_SYN_READONLY_PROP");
@@ -123,23 +164,50 @@ describe("Section 3: Shapes & Properties (docs/03-Shapes-and-Properties.md)", ()
         expectSyntaxDiag("Box have vertical 100", "E_SYN_READONLY_PROP");
       });
 
-      it.todo("[TC-03.2-07] [SyntaxError] rejects invalid `text format` keywords (`italic`, `semibold`, `strikethrough`)");
+      it("[TC-03.2-07] [SyntaxError] rejects invalid `text format` keywords (`italic`, `semibold`, `strikethrough`)", () => {
+        for (const bad of ["italic", "semibold", "strikethrough"]) {
+          assert.equal(parse(`Box have text ${bad} format`).ast, null);
+        }
+      });
     });
   });
 
   describe("§3.3 Canvas Coordinates, Compass Indicators, `anchor` & Wrapping-Box `size`", () => {
     describe("Rule 3.3.1: Top-left `(0, 0)` coordinate system in `(horizontal, vertical)` order and `current` single-axis preservation", () => {
-      it.todo("[TC-03.3-01] [Valid] places `(0, 0)` at top-left, grows `horizontal` rightward to `640`, and grows `vertical` downward to `360`");
+      it("[TC-03.3-01] [Valid] places `(0, 0)` at top-left, grows `horizontal` rightward to `640`, and grows `vertical` downward to `360`", () => {
+        const snap = runToEnd(
+          [
+            "shape TL is square with position at (0, 0)",
+            "shape BR is square with position at (640, 360)",
+          ].join("\n"),
+        );
+        assert.deepEqual(getNode(snap, "TL").position, { horizontal: 0, vertical: 0 });
+        assert.deepEqual(getNode(snap, "BR").position, { horizontal: 640, vertical: 360 });
+      });
 
       it("[TC-03.3-02] [Valid] preserves existing horizontal coordinate when setting `position at (current, 50)` (default `320` -> `(320, 50)`)", () => {
         const snap = runToEnd("shape Card is square with position at (current, 50)");
         assert.deepEqual(getNode(snap, "Card").position, { horizontal: 320, vertical: 50 });
       });
 
-      it.todo("[TC-03.3-03] [Valid] preserves existing vertical coordinate when setting `position at (0, current)` (snaps to left edge `(0, existingV)`)");
-      it.todo("[TC-03.3-04] [Boundary] leaves both coordinates unchanged when setting `position at (current, current)` on a visible shape");
-      it.todo("[TC-03.3-05] [Valid] resolves canvas-axis `percent` inside `position at (25 percent, 50 percent)` to `(160, 180)` on `640 × 360`");
-      it.todo("[TC-03.3-06] [SyntaxError] rejects unparenthesized coordinate pairs (`position at 100, 200` without `(...)`)");
+      it("[TC-03.3-03] [Valid] preserves existing vertical coordinate when setting `position at (0, current)` (snaps to left edge `(0, existingV)`)", () => {
+        const snap = runToEnd("shape Card is square with position at (150, 90)\nCard have position at (0, current)");
+        assert.deepEqual(getNode(snap, "Card").position, { horizontal: 0, vertical: 90 });
+      });
+
+      it("[TC-03.3-04] [Boundary] leaves both coordinates unchanged when setting `position at (current, current)` on a visible shape", () => {
+        const snap = runToEnd("shape Card is square with position at (123, 234)\nCard have position at (current, current)");
+        assert.deepEqual(getNode(snap, "Card").position, { horizontal: 123, vertical: 234 });
+      });
+
+      it("[TC-03.3-05] [Valid] resolves canvas-axis `percent` inside `position at (25 percent, 50 percent)` to `(160, 180)` on `640 × 360`", () => {
+        const snap = runToEnd("shape Card is square with position at (25 percent, 50 percent)");
+        assert.deepEqual(getNode(snap, "Card").position, { horizontal: 160, vertical: 180 });
+      });
+
+      it("[TC-03.3-06] [SyntaxError] rejects unparenthesized coordinate pairs (`position at 100, 200` without `(...)`)", () => {
+        assert.equal(parse("shape Card is square with position at 100, 200").ast, null);
+      });
     });
 
     describe("Rule 3.3.2: All 9 canvas compass spots (single & two-word orders) and syntax rejection of same-axis / retired words", () => {
@@ -209,7 +277,11 @@ describe("Section 3: Shapes & Properties (docs/03-Shapes-and-Properties.md)", ()
         }
       });
 
-      it.todo("[TC-03.3-13] [SyntaxError] rejects hyphenated compass pairs (`up-left`, `down-right`)");
+      it("[TC-03.3-13] [SyntaxError] rejects hyphenated compass pairs (`up-left`, `down-right`)", () => {
+        for (const bad of ["up-left", "down-right"]) {
+          assert.equal(parse(`Box have anchor ${bad}`).ast, null);
+        }
+      });
     });
 
     describe("Rule 3.3.3: `anchor` alignment on wrapping box and pixel-delta `size` (`width`, `height`)", () => {
@@ -226,7 +298,16 @@ describe("Section 3: Shapes & Properties (docs/03-Shapes-and-Properties.md)", ()
         assert.deepEqual(getNode(snap, "Card").bounds, { minX: 0, minY: 0, maxX: 80, maxY: 80 });
       });
 
-      it.todo("[TC-03.3-16] [Valid] aligns edge midpoints (`up`, `down`, `left`, `right`) and all four corners (`up left`, `up right`, `down left`, `down right`)");
+      it("[TC-03.3-16] [Valid] aligns edge midpoints (`up`, `down`, `left`, `right`) and all four corners (`up left`, `up right`, `down left`, `down right`)", () => {
+        const snap = runToEnd(
+          [
+            "shape U is square with length 80, border 0 weight, position at (200, 100), anchor up",
+            "shape DR is square with length 80, border 0 weight, position at (200, 100), anchor down right",
+          ].join("\n"),
+        );
+        assert.deepEqual(getNode(snap, "U").bounds, { minX: 160, minY: 100, maxX: 240, maxY: 180 });
+        assert.deepEqual(getNode(snap, "DR").bounds, { minX: 120, minY: 20, maxX: 200, maxY: 100 });
+      });
 
       it("[TC-03.3-17] [Valid] computes `size width` and `size height` as outermost rendered pixel delta including active `border weight`", () => {
         const snap = runToEnd("shape Sq is square with length 80, border 4 weight");
@@ -261,10 +342,32 @@ describe("Section 3: Shapes & Properties (docs/03-Shapes-and-Properties.md)", ()
 
   describe("§3.4 Shape Catalog & Geometry Specifications", () => {
     describe("Rule 3.4.1: `square`, `rectangle`, `circle`, SSS `triangle`, `oval`, and strict positivity / triangle inequality rules", () => {
-      it.todo("[TC-03.4-01] [Valid] configures `square` `length` (`> 0`) updating all four equal sides");
-      it.todo("[TC-03.4-02] [Valid] configures `rectangle` independent unrotated `width` (`> 0`) and `height` (`> 0`) distinct from rotated wrapping-box `size`");
-      it.todo("[TC-03.4-03] [Valid] configures `circle` `radius` (`> 0`) with rotation-invariant diameter wrapping box");
-      it.todo("[TC-03.4-04] [Valid] configures `oval` `major` (`> 0`) and `minor` (`> 0`) axis lengths/radii");
+      it("[TC-03.4-01] [Valid] configures `square` `length` (`> 0`) updating all four equal sides", () => {
+        const snap = runToEnd("shape Sq is square with length 100, border 0 weight");
+        assert.deepEqual(getNode(snap, "Sq").geometry, { kind: "square", length: 100 });
+        assert.deepEqual(getNode(snap, "Sq").size, { width: 100, height: 100 });
+      });
+
+      it("[TC-03.4-02] [Valid] configures `rectangle` independent unrotated `width` (`> 0`) and `height` (`> 0`) distinct from rotated wrapping-box `size`", () => {
+        const snap = runToEnd("shape R is rectangle with width 160, height 60, border 0 weight, orientation 90deg");
+        assert.deepEqual(getNode(snap, "R").geometry, { kind: "rectangle", width: 160, height: 60 });
+        assertNear(getNode(snap, "R").size.width, 60);
+        assertNear(getNode(snap, "R").size.height, 160);
+      });
+
+      it("[TC-03.4-03] [Valid] configures `circle` `radius` (`> 0`) with rotation-invariant diameter wrapping box", () => {
+        const snap = runToEnd("shape C is circle with radius 35, border 0 weight, orientation 37deg");
+        assert.deepEqual(getNode(snap, "C").geometry, { kind: "circle", radius: 35 });
+        assertNear(getNode(snap, "C").size.width, 70);
+        assertNear(getNode(snap, "C").size.height, 70);
+      });
+
+      it("[TC-03.4-04] [Valid] configures `oval` `major` (`> 0`) and `minor` (`> 0`) axis lengths/radii", () => {
+        const snap = runToEnd("shape O is oval with major 75, minor 25, border 0 weight");
+        assert.deepEqual(getNode(snap, "O").geometry, { kind: "oval", major: 75, minor: 25 });
+        assertNear(getNode(snap, "O").size.width, 150);
+        assertNear(getNode(snap, "O").size.height, 50);
+      });
 
       it("[TC-03.4-05] [Valid] computes 3-side SSS `triangle` vertices (`adjacent` bottom horizontal edge before rotation, upper apex at `hypotenuse` from bottom-left and `opposite` from bottom-right) for equilateral, right, isosceles, and overhanging triangles", () => {
         for (const [h, a, o] of [
@@ -293,7 +396,13 @@ describe("Section 3: Shapes & Properties (docs/03-Shapes-and-Properties.md)", ()
         }
       });
 
-      it.todo("[TC-03.4-06] [Boundary] validates `isValidTriangleSides` strict triangle inequality (`a < b + c`, `b < a + c`, `c < a + b`) on partial single-side overrides against `80/80/80` defaults");
+      it("[TC-03.4-06] [Boundary] validates `isValidTriangleSides` strict triangle inequality (`a < b + c`, `b < a + c`, `c < a + b`) on partial single-side overrides against `80/80/80` defaults", () => {
+        const ok = runToEnd("shape Tri is triangle with hypotenuse 150");
+        assert.equal(ok.state, "completed");
+        const bad = runToEnd("shape Tri is triangle with hypotenuse 160");
+        assert.equal(bad.state, "error");
+        assert.equal(bad.error?.code, "E_RUN_INVALID_TRIANGLE");
+      });
 
       it("[TC-03.4-07] [RuntimeError] halts with a plain-English runtime error when `triangle` sides violate strict inequality (`200, 40, 40`) or are collinear/degenerate (`100, 50, 50`)", () => {
         for (const sides of ["200, adjacent 40, opposite 40", "100, adjacent 50, opposite 50"]) {
@@ -332,17 +441,51 @@ describe("Section 3: Shapes & Properties (docs/03-Shapes-and-Properties.md)", ()
         expectSyntaxDiag("Box have text 10 percent weight", "E_SYN_DISALLOWED_PERCENT");
       });
 
-      it.todo("[TC-03.4-11] [RuntimeError] halts with a runtime error when assigning a geometry property not owned by that shape kind (e.g., `radius` on `square`, `length` on `circle`)");
+      it("[TC-03.4-11] [RuntimeError] halts with a runtime error when assigning a geometry property not owned by that shape kind (e.g., `radius` on `square`, `length` on `circle`)", () => {
+        for (const src of ["shape S is square\nS have radius 30", "shape C is circle\nC have length 30"]) {
+          const bad = runToEnd(src);
+          assert.equal(bad.state, "error");
+          assert.equal(bad.error?.code, "E_RUN_MISSING_PROPERTY");
+        }
+      });
     });
   });
 
   describe("§3.5 Assigning Properties (`with` and `have`)", () => {
     describe("Rule 3.5.1: Instant `with` / `have` updates, value-in-middle grouped sub-properties, direct properties, and `and` vs `,` rules", () => {
-      it.todo("[TC-03.5-01] [Valid] bundles multiple sub-properties inside the same `border` or `text` group using `and` (`border \"#0343da\" color and 2 weight`)");
-      it.todo("[TC-03.5-02] [Valid] separates distinct property groups, `position at`, `anchor`, direct geometry properties, `orientation`, and `front`/`back` using `,`");
-      it.todo("[TC-03.5-03] [Valid] applies `have` updates in `0ms` without advancing virtual animation time");
-      it.todo("[TC-03.5-04] [SyntaxError] rejects `and` used across two different property groups (`border \"#000\" color and background \"#fff\" color`) advising `,`");
-      it.todo("[TC-03.5-05] [SyntaxError] rejects `and` used between direct geometry properties (`width 100 and height 60`) advising `,`");
+      it("[TC-03.5-01] [Valid] bundles multiple sub-properties inside the same `border` or `text` group using `and` (`border \"#0343da\" color and 2 weight`)", () => {
+        const snap = runToEnd(
+          'shape S is square with border "#0343da" color and 3 weight and dashed style, text "#ffffff" color and 18 weight and bold format',
+        );
+        const s = getNode(snap, "S");
+        assert.equal(s.borderColor, "#0343da");
+        assert.equal(s.borderWeight, 3);
+        assert.equal(s.borderStyle, "dashed");
+        assert.equal(s.textWeight, 18);
+        assert.equal(s.textFormat, "bold");
+      });
+
+      it("[TC-03.5-02] [Valid] separates distinct property groups, `position at`, `anchor`, direct geometry properties, `orientation`, and `front`/`back` using `,`", () => {
+        const snap = runToEnd(
+          'shape A is square\nshape B is rectangle with width 100, height 50, position at (80, 90), anchor up left, orientation 10deg, back from A',
+        );
+        assert.equal(snap.state, "completed");
+        assert.ok((getNode(snap, "B").zIndex ?? 0) < (getNode(snap, "A").zIndex ?? 0));
+      });
+
+      it("[TC-03.5-03] [Valid] applies `have` updates in `0ms` without advancing virtual animation time", () => {
+        const snap = runToEnd('shape S is square\nS have length 120, background "#ff0000" color');
+        assert.equal(snap.elapsedMs, 0);
+        assert.equal(getNode(snap, "S").backgroundColor, "#ff0000");
+      });
+
+      it("[TC-03.5-04] [SyntaxError] rejects `and` used across two different property groups (`border \"#000\" color and background \"#fff\" color`) advising `,`", () => {
+        assert.equal(parse('Box have border "#000" color and background "#fff" color').ast, null);
+      });
+
+      it("[TC-03.5-05] [SyntaxError] rejects `and` used between direct geometry properties (`width 100 and height 60`) advising `,`", () => {
+        assert.equal(parse("shape R is rectangle with width 100 and height 60").ast, null);
+      });
     });
   });
 
@@ -376,7 +519,15 @@ describe("Section 3: Shapes & Properties (docs/03-Shapes-and-Properties.md)", ()
         assert.equal(getNode(snap, "C3").text, "(10, 20)");
       });
 
-      it.todo("[TC-03.6-03] [RuntimeError] halts with a runtime error when `contains` targets an undeclared shape or receives an incompatible `shape`/`group`/`path` value");
+      it("[TC-03.6-03] [RuntimeError] halts with a runtime error when `contains` targets an undeclared shape or receives an incompatible `shape`/`group`/`path` value", () => {
+        const undecl = runToEnd('Ghost contains "Hi"');
+        assert.equal(undecl.state, "error");
+        assert.equal(undecl.error?.code, "E_RUN_UNDECLARED");
+
+        const incompat = runToEnd("shape A is square\nshape B is circle\nA contains $B");
+        assert.equal(incompat.state, "error");
+        assert.equal(incompat.error?.code, "E_RUN_TYPE_CONVERSION");
+      });
     });
   });
 
@@ -475,8 +626,32 @@ describe("Section 3: Shapes & Properties (docs/03-Shapes-and-Properties.md)", ()
         assert.deepEqual(getNode(snap, "Ov").geometry, { kind: "oval", major: 60, minor: 40 });
       });
 
-      it.todo("[TC-03.8-03] [Valid] initializes new `path` with `position (0, 0)` (`up left`), `border \"#1e293b\"` weight `2` `solid`, `draw` reveal `100 percent`, and `none background` when open");
-      it.todo("[TC-03.8-04] [Valid] initializes new `group` with `none border` (`weight 0`), `none background`, `anchor center`, and member-derived wrapping-box `position`");
+      it("[TC-03.8-03] [Valid] initializes new `path` with `position (0, 0)` (`up left`), `border \"#1e293b\"` weight `2` `solid`, `draw` reveal `100 percent`, and `none background` when open", () => {
+        const snap = runToEnd("path P is line from (0, 0) to (100, 0)");
+        const p = getNode(snap, "P");
+        assert.deepEqual(p.position, { horizontal: 0, vertical: 0 });
+        assert.equal(p.borderColor, "#1e293b");
+        assert.equal(p.borderWeight, 2);
+        assert.equal(p.borderStyle, "solid");
+        assert.equal(p.pathData?.strokeRevealPercent, 100);
+        assert.equal(p.backgroundColor, null);
+      });
+
+      it("[TC-03.8-04] [Valid] initializes new `group` with `none border` (`weight 0`), `none background`, `anchor center`, and member-derived wrapping-box `position`", () => {
+        const snap = runToEnd(
+          [
+            "shape A is square with length 40, border 0 weight, position at (100, 100)",
+            "shape B is square with length 40, border 0 weight, position at (200, 100)",
+            "group G of A, B",
+          ].join("\n"),
+        );
+        const g = getNode(snap, "G");
+        assert.equal(g.borderColor, null);
+        assert.equal(g.borderWeight, 0);
+        assert.equal(g.backgroundColor, null);
+        assert.equal(g.anchor, "center");
+        assert.deepEqual(g.position, { horizontal: 150, vertical: 100 });
+      });
     });
   });
 });

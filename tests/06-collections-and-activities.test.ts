@@ -47,17 +47,74 @@ function expectSyntaxDiag(source: string, code: DiagnosticCode, line?: number): 
 describe("Section 6: Collections & Activities (docs/06-Collections-and-Activities.md)", () => {
   describe("§6.1 Collections (`set ... of`)", () => {
     describe("Rule 6.1.1: `set {CollectionIdentifier} of [{item1}, {item2}, ...]` stores items in order by reference", () => {
-      it.todo("[TC-06.1-01] [Valid] declares homogeneous `set` collections of shapes, numbers, strings, points, groups, or paths preserving insertion order");
-      it.todo("[TC-06.1-02] [Valid] stores variable elements by reference so mutating `Card1` outside `Deck` is visible when reading `Card1` from `Deck`");
-      it.todo("[TC-06.1-03] [Boundary] allows heterogeneous items in a `set` at declaration time and raises a runtime error only when an incompatible operation is run on an element");
-      it.todo("[TC-06.1-04] [SyntaxError] rejects empty `set BadSet of` headers lacking at least one initial item expression");
+      it("[TC-06.1-01] [Valid] declares homogeneous `set` collections of shapes, numbers, strings, points, groups, or paths preserving insertion order", () => {
+        const snap = runAll(
+          [
+            "set Nums of 10, 20, 30",
+            "number First is get 1 item from Nums",
+            "number Last is get 3 item from Nums",
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.First, 10);
+        assert.equal(snap.variables?.Last, 30);
+      });
+
+      it("[TC-06.1-02] [Valid] stores variable elements by reference so mutating `Card1` outside `Deck` is visible when reading `Card1` from `Deck`", () => {
+        const snap = runAll(
+          [
+            "shape Card1 is square with position at (50, 50)",
+            "set Deck of Card1",
+            "move Card1 40 right in 0 seconds",
+            "shape Ref is get 1 item from Deck",
+            "move Ref 10 right in 0 seconds",
+          ].join("\n"),
+        );
+        assert.deepEqual(getNode(snap, "Card1").position, { horizontal: 100, vertical: 50 });
+      });
+
+      it("[TC-06.1-03] [Boundary] allows heterogeneous items in a `set` at declaration time and raises a runtime error only when an incompatible operation is run on an element", () => {
+        const ok = runAll('shape Box is square\nset Mixed of 10, "hi", Box\nnumber First is get 1 item from Mixed');
+        assert.equal(ok.state, "completed");
+        assert.equal(ok.variables?.First, 10);
+
+        const bad = runAll(
+          'shape Box is square\nset Mixed of 10, Box\nwhile Item in Mixed\n\tmove $Item 10 right in 0 seconds',
+        );
+        assert.equal(bad.state, "error");
+      });
+
+      it("[TC-06.1-04] [SyntaxError] rejects empty `set BadSet of` headers lacking at least one initial item expression", () => {
+        assert.equal(parse("set BadSet of").ast, null);
+      });
     });
   });
 
   describe("§6.2 Iterating Over a Collection (`while ... in`)", () => {
     describe("Rules 6.2.1–6.2.3: `while {ItemId} in {SetId}` sole local variable, reference mutability, anti-shadowing, and live cursor", () => {
-      it.todo("[TC-06.2-01] [Valid] iterates from 1-based position `1` to `N` over a `set` (and `0` times if all items were removed before the loop)");
-      it.todo("[TC-06.2-02] [Valid] iterates over a `point` via §2.6 `point -> set` conversion (`horizontal` on pass 1, `vertical` on pass 2)");
+      it("[TC-06.2-01] [Valid] iterates from 1-based position `1` to `N` over a `set` (and `0` times if all items were removed before the loop)", () => {
+        const snap = runAll(
+          [
+            "set S of 1",
+            "remove 1 from S",
+            "number Visits is 0",
+            "while Item in S",
+            "\tVisits is operation of Visits + 1",
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.Visits, 0);
+      });
+
+      it("[TC-06.2-02] [Valid] iterates over a `point` via §2.6 `point -> set` conversion (`horizontal` on pass 1, `vertical` on pass 2)", () => {
+        const snap = runAll(
+          [
+            "point MyPoint is (120, 40)",
+            "number Sum is 0",
+            "while Coord in $MyPoint",
+            "\tSum is operation of Sum + $Coord",
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.Sum, 160);
+      });
 
       it("[TC-06.2-03] [Valid] scopes `{ItemId}` strictly to the `while ... in` body and removes `{ItemId}` upon loop exit (referencing `$ItemId` afterward throws a runtime error)", () => {
         const snap = runAll(
@@ -79,8 +136,31 @@ describe("Section 6: Collections & Activities (docs/06-Collections-and-Activitie
         expectSyntaxDiag("while Item in Deck\n\twhile Item in Other\n\t\twait", "E_SYN_PARAM_SHADOW", 2);
       });
 
-      it.todo("[TC-06.2-05] [Valid] binds `{ItemId}` by reference so `move $CurrentShape ...`, `$CurrentShape have ...`, and `ItemId is ...` mutate the underlying item/slot directly");
-      it.todo("[TC-06.2-06] [Valid] mutates existing outer variables when any other `{OuterVar} is ...` runs inside `while ... in` (never creating a second local variable)");
+      it("[TC-06.2-05] [Valid] binds `{ItemId}` by reference so `move $CurrentShape ...`, `$CurrentShape have ...`, and `ItemId is ...` mutate the underlying item/slot directly", () => {
+        const snap = runAll(
+          [
+            "set Nums of 1, 2",
+            "while N in Nums",
+            "\tN is operation of $N * 10",
+            "number A is get 1 item from Nums",
+            "number B is get 2 item from Nums",
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.A, 10);
+        assert.equal(snap.variables?.B, 20);
+      });
+
+      it("[TC-06.2-06] [Valid] mutates existing outer variables when any other `{OuterVar} is ...` runs inside `while ... in` (never creating a second local variable)", () => {
+        const snap = runAll(
+          [
+            "number Total is 0",
+            "set Nums of 3, 4, 5",
+            "while N in Nums",
+            "\tTotal is operation of Total + $N",
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.Total, 12);
+      });
 
       it("[TC-06.2-07] [Boundary] iterates over the live `set` reference so `add` extends upcoming cursor visits, `remove` shifts live indices, and unbounded zero-time `add` triggers the `10,000`-step runtime guard", () => {
         const zeroWhileIn = runAll(["set S of 1", "while Item in S", "\tadd 1 to S"].join("\n"));
@@ -123,7 +203,18 @@ describe("Section 6: Collections & Activities (docs/06-Collections-and-Activitie
 
   describe("§6.4 Reading & Replacing Items by 1-Based Position (`get`, `item`)", () => {
     describe("Rules 6.4.1–6.4.2: Strict 1-based integer indexing (`1 <= index <= N`) and reference binding", () => {
-      it.todo("[TC-06.4-01] [Valid] retrieves first item at index `1` and last item at index `N` via `[type] {Id} is get {index} item from {Set}` (literal and `$IndexVar`)");
+      it("[TC-06.4-01] [Valid] retrieves first item at index `1` and last item at index `N` via `[type] {Id} is get {index} item from {Set}` (literal and `$IndexVar`)", () => {
+        const snap = runAll(
+          [
+            "set Nums of 10, 20, 30",
+            "number LastIdx is 3",
+            "number First is get 1 item from Nums",
+            "number Last is get $LastIdx item from Nums",
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.First, 10);
+        assert.equal(snap.variables?.Last, 30);
+      });
 
       it("[TC-06.4-02] [Valid] binds typed `shape TopCard is get 1 item from Deck` by reference so animating `TopCard` animates `Card1`", () => {
         const snap = runAll(
@@ -178,8 +269,45 @@ describe("Section 6: Collections & Activities (docs/06-Collections-and-Activitie
 
   describe("§6.5 Activities (`activity` and `do`)", () => {
     describe("Rules 6.5.1–6.5.5: `activity` / `do` declarations, universal pass-by-reference, no local creation, parameter rules, and recursion", () => {
-      it.todo("[TC-06.5-01] [Valid] declares and invokes parameterless `activity {ActId}` via `do {ActId}` (omitting `with` in both)");
-      it.todo("[TC-06.5-02] [Valid] passes variables of all 7 types (`shape`, `group`, `point`, `path`, `set`, `number`, `string`) by reference so `$Param` animations/mutations and `Param is ...` update the caller's variable directly");
+      it("[TC-06.5-01] [Valid] declares and invokes parameterless `activity {ActId}` via `do {ActId}` (omitting `with` in both)", () => {
+        const snap = runAll(
+          ["number Flag is 0", "activity Mark", "\tFlag is 1", "do Mark"].join("\n"),
+        );
+        assert.equal(snap.variables?.Flag, 1);
+      });
+
+      it("[TC-06.5-02] [Valid] passes variables of all 7 types (`shape`, `group`, `point`, `path`, `set`, `number`, `string`) by reference so `$Param` animations/mutations and `Param is ...` update the caller's variable directly", () => {
+        const snap = runAll(
+          [
+            "activity TouchAll with PShape, PGroup, PPoint, PPath, PSet, PNum, PStr",
+            "\tmove $PShape 10 right in 0 seconds",
+            "\tmove $PGroup 20 down in 0 seconds",
+            "\tPPoint is (77, 88)",
+            "\terase $PPath in 0 seconds",
+            "\tadd 99 to $PSet",
+            "\tPNum is 42",
+            '\tPStr is "updated"',
+            "shape S1 is square with position at (100, 100)",
+            "shape S2 is circle with position at (200, 100)",
+            "group G1 of S2",
+            "point Pt1 is (1, 2)",
+            "path R1 is line from (0, 0) to (50, 0)",
+            "set C1 of 1",
+            "number N1 is 0",
+            'string T1 is "init"',
+            "do TouchAll with S1, G1, Pt1, R1, C1, N1, T1",
+            "number Added is get 2 item from C1",
+          ].join("\n"),
+        );
+        assert.equal(snap.state, "completed");
+        assert.deepEqual(getNode(snap, "S1").position, { horizontal: 110, vertical: 100 });
+        assert.deepEqual(getNode(snap, "S2").position, { horizontal: 200, vertical: 120 });
+        assert.deepEqual(snap.points?.Pt1, { horizontal: 77, vertical: 88 });
+        assert.equal(getNode(snap, "R1").pathData?.strokeRevealPercent, 0);
+        assert.equal(snap.variables?.Added, 99);
+        assert.equal(snap.variables?.N1, 42);
+        assert.equal(snap.variables?.T1, "updated");
+      });
 
       it("[TC-06.5-03] [Valid] allows passing constant literals (`do Step with 10, \"Go\"`) when the `activity` only reads `$Param`, while halting with a runtime error if the `activity` executes `Param is ...` on a literal argument", () => {
         const ok = runAll(

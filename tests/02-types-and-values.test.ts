@@ -47,17 +47,84 @@ function expectSyntaxDiag(source: string, code: DiagnosticCode, line?: number): 
 describe("Section 2: Types, Variables & Built-in Helpers (docs/02-Types-and-Values.md)", () => {
   describe("§2.1 Core Types", () => {
     describe("Rule 2.1.1: Distinct representation of all 7 core types (`shape`, `group`, `point`, `path`, `number`, `string`, `set`)", () => {
-      it.todo("[TC-02.1-01] [Valid] registers and tracks distinct runtime bindings for `shape`, `group`, `point`, `path`, `number`, `string`, and `set` declarations");
-      it.todo("[TC-02.1-02] [SyntaxError] rejects unknown type keywords (`boolean Flag is true`, `array Items is 1`, `float X is 1.5`)");
+      it("[TC-02.1-01] [Valid] registers and tracks distinct runtime bindings for `shape`, `group`, `point`, `path`, `number`, `string`, and `set` declarations", () => {
+        const snap = runToEnd(
+          [
+            "shape S1 is square",
+            "group G1 of S1",
+            "point P1 is (10, 20)",
+            "path R1 is line from (0, 0) to (40, 0)",
+            "number N1 is 42",
+            'string T1 is "hello"',
+            "set C1 of N1, T1",
+          ].join("\n"),
+        );
+        assert.equal(snap.state, "completed");
+        assert.equal(getNode(snap, "S1").kind, "square");
+        assert.equal(getNode(snap, "G1").kind, "group");
+        assert.equal(getNode(snap, "R1").kind, "path");
+        assert.deepEqual(snap.points?.P1, { horizontal: 10, vertical: 20 });
+        assert.equal(snap.variables?.N1, 42);
+        assert.equal(snap.variables?.T1, "hello");
+      });
+
+      it("[TC-02.1-02] [SyntaxError] rejects unknown type keywords (`boolean Flag is true`, `array Items is 1`, `float X is 1.5`)", () => {
+        for (const src of ["boolean Flag is true", "array Items is 1", "float X is 1.5"]) {
+          const res = parse(src);
+          assert.equal(res.ast, null);
+          assert.ok(res.diagnostics.length > 0);
+        }
+      });
     });
   });
 
   describe("§2.2 Numbers: Negatives, Decimals & IEEE 754 Precision Bounds", () => {
     describe("Rule 2.2.1: Negative numbers, decimals, and JavaScript IEEE 754 64-bit float bounds", () => {
-      it.todo("[TC-02.2-01] [Valid] supports negative numbers in variable declarations, coordinates, and directional movement (`move Box -10 right` moves 10px left)");
-      it.todo("[TC-02.2-02] [Valid] preserves fractional decimal precision across variables, durations, coordinates, and math helpers (`0.5`, `-12.75`, `3.14159`)");
-      it.todo("[TC-02.2-03] [Boundary] preserves exact integer precision at `Number.MAX_SAFE_INTEGER` (9007199254740991) and `Number.MIN_SAFE_INTEGER` (-9007199254740991)");
-      it.todo("[TC-02.2-04] [Boundary] handles finite IEEE 754 extremes (`±Number.MAX_VALUE` and `Number.MIN_VALUE`) without underflow crash");
+      it("[TC-02.2-01] [Valid] supports negative numbers in variable declarations, coordinates, and directional movement (`move Box -10 right` moves 10px left)", () => {
+        const snap = runToEnd(
+          [
+            "number Neg is -10",
+            "shape Box is square with position at (-20, -30)",
+            "move Box $Neg right in 0 seconds",
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.Neg, -10);
+        assert.deepEqual(getNode(snap, "Box").position, { horizontal: -30, vertical: -30 });
+      });
+
+      it("[TC-02.2-02] [Valid] preserves fractional decimal precision across variables, durations, coordinates, and math helpers (`0.5`, `-12.75`, `3.14159`)", () => {
+        const snap = runToEnd(
+          [
+            "number A is 0.5",
+            "number B is -12.75",
+            "number Pi is 3.14159",
+            "shape Dot is circle with position at ($A, $B)",
+            "number AbsB is abs of $B",
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.A, 0.5);
+        assert.equal(snap.variables?.B, -12.75);
+        assert.equal(snap.variables?.Pi, 3.14159);
+        assert.equal(snap.variables?.AbsB, 12.75);
+        assert.deepEqual(getNode(snap, "Dot").position, { horizontal: 0.5, vertical: -12.75 });
+      });
+
+      it("[TC-02.2-03] [Boundary] preserves exact integer precision at `Number.MAX_SAFE_INTEGER` (9007199254740991) and `Number.MIN_SAFE_INTEGER` (-9007199254740991)", () => {
+        const snap = runToEnd(
+          ["number Hi is 9007199254740991", "number Lo is -9007199254740991"].join("\n"),
+        );
+        assert.equal(snap.variables?.Hi, Number.MAX_SAFE_INTEGER);
+        assert.equal(snap.variables?.Lo, Number.MIN_SAFE_INTEGER);
+      });
+
+      it("[TC-02.2-04] [Boundary] handles finite IEEE 754 extremes (`±Number.MAX_VALUE` and `Number.MIN_VALUE`) without underflow crash", () => {
+        const snap = runToEnd(
+          ["number Big is pow of 10, 300", "number Small is pow of 10, -300"].join("\n"),
+        );
+        assert.equal(snap.state, "completed");
+        assert.equal(Number.isFinite(snap.variables?.Big as number), true);
+        assert.equal(Number.isFinite(snap.variables?.Small as number), true);
+      });
 
       it("[TC-02.2-05] [Boundary] preserves raw IEEE 754 binary float arithmetic without hidden epsilon rounding (`operation of 0.1 + 0.2` !== `0.3` until `round` is applied)", () => {
         const snap = runToEnd(
@@ -75,14 +142,52 @@ describe("Section 2: Types, Variables & Built-in Helpers (docs/02-Types-and-Valu
         assert.equal(snap.variables?.Exact, "ieee754");
       });
 
-      it.todo("[TC-02.2-06] [RuntimeError] halts cleanly with a runtime diagnostic when arithmetic overflows to non-finite `±Infinity` or `NaN`");
+      it("[TC-02.2-06] [RuntimeError] halts cleanly with a runtime diagnostic when arithmetic overflows to non-finite `±Infinity` or `NaN`", () => {
+        const snap = runToEnd("number Huge is pow of 10, 308\nnumber Over is operation of Huge * 100");
+        assert.equal(snap.state, "error");
+        assert.equal(snap.error?.code, "E_RUN_MATH_DOMAIN");
+      });
     });
   });
 
   describe("§2.3 Declaring & Reassigning Variables (`is`)", () => {
     describe("Rule 2.3.1: Initial declarations with `number`, `string`, and typed `get` collection bindings", () => {
-      it.todo("[TC-02.3-01] [Valid] initializes `number {Id} is ...` from literals, `$OtherVar`, `random`, `operation of`, math helpers, and `get {i} item from {Set}`");
-      it.todo("[TC-02.3-02] [Valid] initializes `string {Id} is ...` from double/single-quoted literals, `$OtherVar`, `concatenate`, and `get {i} item from {Set}`");
+      it("[TC-02.3-01] [Valid] initializes `number {Id} is ...` from literals, `$OtherVar`, `random`, `operation of`, math helpers, and `get {i} item from {Set}`", () => {
+        const snap = runToEnd(
+          [
+            "number Base is 10",
+            "number Copy is $Base",
+            "number Rnd is random from 1 to 1",
+            "number Op is operation of Base + 5",
+            "number Sq is sqrt of 16",
+            "set Nums of 99",
+            "number Pick is get 1 item from Nums",
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.Copy, 10);
+        assert.equal(snap.variables?.Rnd, 1);
+        assert.equal(snap.variables?.Op, 15);
+        assert.equal(snap.variables?.Sq, 4);
+        assert.equal(snap.variables?.Pick, 99);
+      });
+
+      it("[TC-02.3-02] [Valid] initializes `string {Id} is ...` from double/single-quoted literals, `$OtherVar`, `concatenate`, and `get {i} item from {Set}`", () => {
+        const snap = runToEnd(
+          [
+            'string A is "Hello"',
+            "string B is 'World'",
+            "string C is $A",
+            'string D is concatenate $A, $B with " "',
+            "set Words of A, B",
+            "string E is get 2 item from Words",
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.A, "Hello");
+        assert.equal(snap.variables?.B, "World");
+        assert.equal(snap.variables?.C, "Hello");
+        assert.equal(snap.variables?.D, "Hello World");
+        assert.equal(snap.variables?.E, "World");
+      });
 
       it("[TC-02.3-03] [Valid] initializes `{shape | group | point | path} {Id} is get {index} item from {Set}` by reference using 1-based indexing", () => {
         const snap = runToEnd(
@@ -110,12 +215,35 @@ describe("Section 2: Types, Variables & Built-in Helpers (docs/02-Types-and-Valu
         assert.equal(getNode(snap, "R1").pathData?.strokeRevealPercent, 0);
       });
 
-      it.todo("[TC-02.3-04] [SyntaxError] rejects duplicate top-level typed declaration of an already-declared identifier");
+      it("[TC-02.3-04] [SyntaxError] rejects duplicate top-level typed declaration of an already-declared identifier", () => {
+        const dup = runToEnd("number X is 1\nnumber X is 2");
+        assert.equal(dup.state, "error");
+        assert.equal(dup.error?.code, "E_RUN_DUPLICATE_DECL");
+      });
     });
 
     describe("Rule 2.3.2: Global declarations only; `{Id} is ...` always mutates an existing binding and never creates a local variable", () => {
-      it.todo("[TC-02.3-05] [Valid] mutates an existing `number` or `string` variable in place via `{Id} is ...` at top level");
-      it.todo("[TC-02.3-06] [Valid] mutates an existing outer variable when `{Id} is ...` executes inside `when`, `else`, `while`, or `activity` blocks");
+      it("[TC-02.3-05] [Valid] mutates an existing `number` or `string` variable in place via `{Id} is ...` at top level", () => {
+        const snap = runToEnd('number X is 1\nstring S is "a"\nX is 42\nS is "b"');
+        assert.equal(snap.variables?.X, 42);
+        assert.equal(snap.variables?.S, "b");
+      });
+
+      it("[TC-02.3-06] [Valid] mutates an existing outer variable when `{Id} is ...` executes inside `when`, `else`, `while`, or `activity` blocks", () => {
+        const snap = runToEnd(
+          [
+            "number N is 0",
+            "activity AddTen",
+            "\tN is operation of N + 10",
+            "when N is 0 then",
+            "\tN is 1",
+            "while N is less than 3",
+            "\tN is operation of N + 1",
+            "do AddTen",
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.N, 13);
+      });
 
       it("[TC-02.3-07] [SyntaxError] rejects typed declarations (`number`, `string`, `shape`, `group`, `point`, `path`, `set`) inside an `activity` body with an outer-declaration fixTip", () => {
         for (const decl of [
@@ -151,15 +279,59 @@ describe("Section 2: Types, Variables & Built-in Helpers (docs/02-Types-and-Valu
         assert.equal(snap.variables?.Item, undefined);
       });
 
-      it.todo("[TC-02.3-10] [Boundary] allows dynamic type reassignment via `is` (`number Val is 10` then `Val is \"Ten\"`) and raises a runtime error only if a later step uses `Val` incompatibly");
+      it("[TC-02.3-10] [Boundary] allows dynamic type reassignment via `is` (`number Val is 10` then `Val is \"Ten\"`) and raises a runtime error only if a later step uses `Val` incompatibly", () => {
+        const snap = runToEnd(
+          [
+            "number Val is 10",
+            'Val is "Ten"',
+            "shape Card is square",
+            "Card contains $Val",
+          ].join("\n"),
+        );
+        assert.equal(snap.state, "completed");
+        assert.equal(getNode(snap, "Card").text, "Ten");
+      });
     });
   });
 
   describe("§2.4 Referencing Variables (`$` and `${}`)", () => {
     describe("Rule 2.4.1: `$Identifier` and `${Identifier}` substitute live variable values identically", () => {
-      it.todo("[TC-02.4-01] [Valid] resolves shorthand `$Identifier` in coordinates, property values, movement distances, durations, captions, and helpers");
-      it.todo("[TC-02.4-02] [Valid] resolves braced `${Identifier}` identically to `$Identifier` across conditions and instructions");
-      it.todo("[TC-02.4-03] [Valid] reflects mutated values immediately after `{Identifier} is ...` updates the variable");
+      it("[TC-02.4-01] [Valid] resolves shorthand `$Identifier` in coordinates, property values, movement distances, durations, captions, and helpers", () => {
+        const snap = runToEnd(
+          [
+            "number X is 100",
+            "number Dx is 25",
+            'string Msg is "Hi"',
+            "shape Box is square with position at ($X, 50)",
+            "Box contains $Msg",
+            "move Box $Dx right in 0 seconds",
+          ].join("\n"),
+        );
+        assert.deepEqual(getNode(snap, "Box").position, { horizontal: 125, vertical: 50 });
+        assert.equal(getNode(snap, "Box").text, "Hi");
+      });
+
+      it("[TC-02.4-02] [Valid] resolves braced `${Identifier}` identically to `$Identifier` across conditions and instructions", () => {
+        const snap = runToEnd(
+          [
+            "number Target is 50",
+            "shape Box is square with position at (100, ${Target})",
+            'string Match is "no"',
+            "when position vertical from Box is ${Target} then",
+            '\tMatch is "yes"',
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.Match, "yes");
+      });
+
+      it("[TC-02.4-03] [Valid] reflects mutated values immediately after `{Identifier} is ...` updates the variable", () => {
+        const snap = runToEnd(
+          ["number Step is 10", "Step is 35", "shape Box is square with position at (100, 100)", "move Box $Step right in 0 seconds"].join(
+            "\n",
+          ),
+        );
+        assert.deepEqual(getNode(snap, "Box").position, { horizontal: 135, vertical: 100 });
+      });
 
       it("[TC-02.4-04] [SyntaxError] rejects malformed variable tokens (`$`, `$lowercase`, `${}`, `${lowercase}`, unclosed `${Var`)", () => {
         for (const badRef of ["$", "$shift", "$_Bad", "$123", "${}", "${lower}", "${Open", "${Bad-Name}"]) {
@@ -171,7 +343,12 @@ describe("Section 2: Types, Variables & Built-in Helpers (docs/02-Types-and-Valu
         }
       });
 
-      it.todo("[TC-02.4-05] [RuntimeError] halts with a plain-English runtime error naming the missing variable when `$Undeclared` or `${Undeclared}` is evaluated");
+      it("[TC-02.4-05] [RuntimeError] halts with a plain-English runtime error naming the missing variable when `$Undeclared` or `${Undeclared}` is evaluated", () => {
+        const snap = runToEnd("shape Box is square\nmove Box $Missing right");
+        assert.equal(snap.state, "error");
+        assert.equal(snap.error?.code, "E_RUN_UNDECLARED");
+        assert.ok(snap.error?.message.includes("Missing"));
+      });
     });
   });
 
@@ -183,10 +360,35 @@ describe("Section 2: Types, Variables & Built-in Helpers (docs/02-Types-and-Valu
         assert.equal(snap.variables?.R, -2.75);
       });
 
-      it.todo("[TC-02.5-02] [Boundary] includes exact `{minNumber}` and exact `{maxNumber}` at the inclusive closed-interval endpoints under injected `EngineOptions.rng`");
-      it.todo("[TC-02.5-03] [Boundary] returns `{minNumber}` deterministically when `min == max` (`random from 10 to 10`)");
-      it.todo("[TC-02.5-04] [Valid] supports both initial declaration (`number R is random from ...`) and mutation (`R is random from $Low to $High`)");
-      it.todo("[TC-02.5-05] [SyntaxError] rejects open-ended `random` calls missing `from` or `to` (`random to 20`, `random from 10`)");
+      it("[TC-02.5-02] [Boundary] includes exact `{minNumber}` and exact `{maxNumber}` at the inclusive closed-interval endpoints under injected `EngineOptions.rng`", () => {
+        const lo = runToEnd("number R is random from -5 to 15", { rng: () => 0 });
+        const hi = runToEnd("number R is random from -5 to 15", { rng: () => 1 });
+        assert.equal(lo.variables?.R, -5);
+        assert.equal(hi.variables?.R, 15);
+      });
+
+      it("[TC-02.5-03] [Boundary] returns `{minNumber}` deterministically when `min == max` (`random from 10 to 10`)", () => {
+        const snap = runToEnd("number R is random from 10 to 10", { rng: () => 0.7 });
+        assert.equal(snap.variables?.R, 10);
+      });
+
+      it("[TC-02.5-04] [Valid] supports both initial declaration (`number R is random from ...`) and mutation (`R is random from $Low to $High`)", () => {
+        const snap = runToEnd(
+          ["number Low is 2", "number High is 6", "number R is random from 0 to 1", "R is random from $Low to $High"].join(
+            "\n",
+          ),
+          { rng: () => 0.5 },
+        );
+        assert.equal(snap.variables?.R, 4);
+      });
+
+      it("[TC-02.5-05] [SyntaxError] rejects open-ended `random` calls missing `from` or `to` (`random to 20`, `random from 10`)", () => {
+        for (const src of ["number R is random to 20", "number R is random from 10"]) {
+          const res = parse(src);
+          assert.equal(res.ast, null);
+          assert.ok(res.diagnostics.length > 0);
+        }
+      });
 
       it("[TC-02.5-06] [RuntimeError] halts with an explicit runtime error when `minNumber > maxNumber` (`random from 20 to 10`)", () => {
         const bad = runToEnd("number X is random from 20 to 10");
@@ -196,13 +398,50 @@ describe("Section 2: Types, Variables & Built-in Helpers (docs/02-Types-and-Valu
     });
 
     describe("Rule 2.5.2: `concatenate [{val1}, {val2}, ...] with {separatorString}`", () => {
-      it.todo("[TC-02.5-07] [Valid] joins two or more string literals, `$Var` references, or bare `[A-Z]` identifiers in order using the `with` separator");
-      it.todo("[TC-02.5-08] [Boundary] joins items directly with no delimiter when separator is empty string `\"\"`");
-      it.todo("[TC-02.5-09] [Boundary] handles single-item `concatenate $OnlyItem with \": \"` without inserting a stray separator");
-      it.todo("[TC-02.5-10] [Valid] accepts a string variable `$Sep` as the `with` separator argument");
-      it.todo("[TC-02.5-11] [Valid] converts compatible non-string items (`number`, `set`, `point`) to strings automatically during `concatenate`");
-      it.todo("[TC-02.5-12] [SyntaxError] rejects `concatenate` missing the mandatory `with {separator}` clause or using `+` for string concatenation outside `operation of`");
-      it.todo("[TC-02.5-13] [RuntimeError] halts with a runtime error when `concatenate` receives an incompatible `shape`, `group`, or `path` item");
+      it("[TC-02.5-07] [Valid] joins two or more string literals, `$Var` references, or bare `[A-Z]` identifiers in order using the `with` separator", () => {
+        const snap = runToEnd(
+          ['string A is "Step"', 'string B is "One"', 'string Out is concatenate $A, B, "Go" with ": "'].join("\n"),
+        );
+        assert.equal(snap.variables?.Out, "Step: One: Go");
+      });
+
+      it("[TC-02.5-08] [Boundary] joins items directly with no delimiter when separator is empty string `\"\"`", () => {
+        const snap = runToEnd('string Out is concatenate "A", "B", "C" with ""');
+        assert.equal(snap.variables?.Out, "ABC");
+      });
+
+      it("[TC-02.5-09] [Boundary] handles single-item `concatenate $OnlyItem with \": \"` without inserting a stray separator", () => {
+        const snap = runToEnd('string Only is "Solo"\nstring Out is concatenate $Only with ": "');
+        assert.equal(snap.variables?.Out, "Solo");
+      });
+
+      it("[TC-02.5-10] [Valid] accepts a string variable `$Sep` as the `with` separator argument", () => {
+        const snap = runToEnd('string Sep is " - "\nstring Out is concatenate "A", "B" with $Sep');
+        assert.equal(snap.variables?.Out, "A - B");
+      });
+
+      it("[TC-02.5-11] [Valid] converts compatible non-string items (`number`, `set`, `point`) to strings automatically during `concatenate`", () => {
+        const snap = runToEnd(
+          [
+            "number N is 3",
+            'set S of "X", "Y"',
+            "point P is (10, 20)",
+            'string Out is concatenate $N, $S, $P with " | "',
+          ].join("\n"),
+        );
+        assert.equal(snap.variables?.Out, "3 | X, Y | (10, 20)");
+      });
+
+      it("[TC-02.5-12] [SyntaxError] rejects `concatenate` missing the mandatory `with {separator}` clause or using `+` for string concatenation outside `operation of`", () => {
+        assert.equal(parse('string S is concatenate "A", "B"').ast, null);
+        assert.equal(parse('string S is "A" + "B"').ast, null);
+      });
+
+      it("[TC-02.5-13] [RuntimeError] halts with a runtime error when `concatenate` receives an incompatible `shape`, `group`, or `path` item", () => {
+        const snap = runToEnd('shape Box is square\nstring S is concatenate "Hi", $Box with " "');
+        assert.equal(snap.state, "error");
+        assert.equal(snap.error?.code, "E_RUN_TYPE_CONVERSION");
+      });
     });
 
     describe("Rule 2.5.3: Dedicated `operation of` arithmetic expressions (no inline math in motion/shape commands; no units inside math)", () => {
@@ -241,7 +480,10 @@ describe("Section 2: Types, Variables & Built-in Helpers (docs/02-Types-and-Valu
         assert.equal(snap.variables?.Out, 28);
       });
 
-      it.todo("[TC-02.5-17] [SyntaxError] rejects inline arithmetic inside animation or property instructions (`move Box (10 + 5) right`, `Box have length 40 + 10`)");
+      it("[TC-02.5-17] [SyntaxError] rejects inline arithmetic inside animation or property instructions (`move Box (10 + 5) right`, `Box have length 40 + 10`)", () => {
+        assert.equal(parse("move Box (10 + 5) right").ast, null);
+        assert.equal(parse("Box have length 40 + 10").ast, null);
+      });
 
       it("[TC-02.5-18] [SyntaxError] rejects `percent`, angle suffixes (`deg`, `rad`), and time units (`milliseconds`, `seconds`, `minutes`) inside `operation of`", () => {
         expectSyntaxDiag("number X is operation of 10 + 50 percent", "E_SYN_DISALLOWED_PERCENT", 1);
@@ -249,7 +491,16 @@ describe("Section 2: Types, Variables & Built-in Helpers (docs/02-Types-and-Valu
         expectSyntaxDiag("number X is operation of 10 seconds + 5", "E_SYN_UNEXPECTED_TOKEN", 1);
       });
 
-      it.todo("[TC-02.5-19] [SyntaxError] rejects unbalanced parentheses, empty `()`, consecutive binary operators (`10 + * 2`), and trailing operators in `operation of`");
+      it("[TC-02.5-19] [SyntaxError] rejects unbalanced parentheses, empty `()`, consecutive binary operators (`10 + * 2`), and trailing operators in `operation of`", () => {
+        for (const bad of [
+          "number X is operation of (10 + 2",
+          "number X is operation of ()",
+          "number X is operation of 10 + * 2",
+          "number X is operation of 10 +",
+        ]) {
+          assert.equal(parse(bad).ast, null, `Expected syntax error for: ${bad}`);
+        }
+      });
 
       it("[TC-02.5-20] [RuntimeError] halts with an explicit plain-English runtime error on division by zero (`10 / 0`) or modulo by zero (`10 % 0`)", () => {
         const divZero = runToEnd("number X is operation of 10 / 0");
@@ -330,8 +581,16 @@ describe("Section 2: Types, Variables & Built-in Helpers (docs/02-Types-and-Valu
         assert.equal(snap.variables?.MaxVal, 10);
       });
 
-      it.todo("[TC-02.5-26] [SyntaxError] rejects `percent` and time units in all math helpers, and rejects `deg`/`rad` angle literals in non-trigonometric helpers (`round of 45deg`)");
-      it.todo("[TC-02.5-27] [SyntaxError] rejects wrong argument counts (e.g., `sqrt of 4, 9` or `pow of 2` with one argument)");
+      it("[TC-02.5-26] [SyntaxError] rejects `percent` and time units in all math helpers, and rejects `deg`/`rad` angle literals in non-trigonometric helpers (`round of 45deg`)", () => {
+        expectSyntaxDiag("number X is round of 50 percent", "E_SYN_DISALLOWED_PERCENT", 1);
+        assert.equal(parse("number X is round of 2 seconds").ast, null);
+        assert.equal(parse("number X is round of 45deg").ast, null);
+      });
+
+      it("[TC-02.5-27] [SyntaxError] rejects wrong argument counts (e.g., `sqrt of 4, 9` or `pow of 2` with one argument)", () => {
+        assert.equal(parse("number X is sqrt of 4, 9").ast, null);
+        assert.equal(parse("number X is pow of 2").ast, null);
+      });
 
       it("[TC-02.5-28] [RuntimeError] halts with a plain-English runtime error on invalid real domains (`sqrt of -1`, `log of 0`, `log of -10`, `log10 of -5`)", () => {
         for (const expr of ["sqrt of -1", "log of 0", "log of -10", "log10 of -5"]) {
@@ -464,7 +723,11 @@ describe("Section 2: Types, Variables & Built-in Helpers (docs/02-Types-and-Valu
     });
 
     describe("Rules 2.6.8–2.6.9: Every `❌ Runtime Error` cell in the 7×7 matrix halts playback; explicit cast syntax is out of scope", () => {
-      it.todo("[TC-02.6-09] [RuntimeError] rejects `shape -> point` when the source shape currently has `none position` (hidden)");
+      it("[TC-02.6-09] [RuntimeError] rejects `shape -> point` when the source shape currently has `none position` (hidden)", () => {
+        const snap = runToEnd("shape H is square with none position\npoint P is H");
+        assert.equal(snap.state, "error");
+        assert.ok(snap.error?.code === "E_RUN_HIDDEN_TARGET" || snap.error?.code === "E_RUN_TYPE_CONVERSION");
+      });
 
       it("[TC-02.6-10] [RuntimeError] rejects `shape -> string` (e.g., `Banner contains $OtherShape`) and `shape -> number` (e.g., `operation of $OtherShape + 1`)", () => {
         for (const src of [
@@ -477,13 +740,69 @@ describe("Section 2: Types, Variables & Built-in Helpers (docs/02-Types-and-Valu
         }
       });
 
-      it.todo("[TC-02.6-11] [RuntimeError] rejects `shape -> set`, `shape -> group`, and `shape -> path`");
-      it.todo("[TC-02.6-12] [RuntimeError] rejects `number -> set | shape | group | point | path` and `string -> set | shape | group | point | path`");
-      it.todo("[TC-02.6-13] [RuntimeError] rejects `set -> shape | group | point | path` and `set -> string` when the `set` holds non-stringifiable `shape`/`group`/`path` items");
-      it.todo("[TC-02.6-14] [RuntimeError] rejects `point -> number | shape | group | path`");
-      it.todo("[TC-02.6-15] [RuntimeError] rejects every `group <-> anything` conversion (`group -> number | string | set | shape | point | path` and vice versa)");
-      it.todo("[TC-02.6-16] [RuntimeError] rejects every `path <-> anything` conversion (`path -> number | string | set | shape | group | point` and vice versa)");
-      it.todo("[TC-02.6-17] [SyntaxError] rejects explicit cast syntax (`string(10)`, `number(\"5\")`, `10 as string`) as out of scope");
+      it("[TC-02.6-11] [RuntimeError] rejects `shape -> set`, `shape -> group`, and `shape -> path`", () => {
+        for (const src of [
+          "shape Box is square\nnumber X is get 1 item from Box",
+          "shape Box is square\ndraw Box",
+        ]) {
+          const snap = runToEnd(src);
+          assert.equal(snap.state, "error");
+        }
+      });
+
+      it("[TC-02.6-12] [RuntimeError] rejects `number -> set | shape | group | point | path` and `string -> set | shape | group | point | path`", () => {
+        for (const src of [
+          "number N is 10\npoint P is $N",
+          'string S is "hi"\npoint P is $S',
+          "number N is 10\nnumber X is get 1 item from N",
+        ]) {
+          const snap = runToEnd(src);
+          assert.equal(snap.state, "error");
+          assert.equal(snap.error?.code, "E_RUN_TYPE_CONVERSION");
+        }
+      });
+
+      it("[TC-02.6-13] [RuntimeError] rejects `set -> shape | group | point | path` and `set -> string` when the `set` holds non-stringifiable `shape`/`group`/`path` items", () => {
+        const snap = runToEnd("shape Box is square\nset S of Box\nshape Card is circle\nCard contains $S");
+        assert.equal(snap.state, "error");
+        assert.equal(snap.error?.code, "E_RUN_TYPE_CONVERSION");
+      });
+
+      it("[TC-02.6-14] [RuntimeError] rejects `point -> number | shape | group | path`", () => {
+        const snap = runToEnd("point P is (10, 20)\nnumber X is operation of $P + 1");
+        assert.equal(snap.state, "error");
+        assert.equal(snap.error?.code, "E_RUN_TYPE_CONVERSION");
+      });
+
+      it("[TC-02.6-15] [RuntimeError] rejects every `group <-> anything` conversion (`group -> number | string | set | shape | point | path` and vice versa)", () => {
+        for (const src of [
+          "shape A is square\ngroup G of A\nnumber X is operation of $G + 1",
+          "shape A is square\ngroup G of A\nshape B is circle\nB contains $G",
+          "shape A is square\ngroup G of A\npoint P is $G",
+        ]) {
+          const snap = runToEnd(src);
+          assert.equal(snap.state, "error");
+          assert.equal(snap.error?.code, "E_RUN_TYPE_CONVERSION");
+        }
+      });
+
+      it("[TC-02.6-16] [RuntimeError] rejects every `path <-> anything` conversion (`path -> number | string | set | shape | group | point` and vice versa)", () => {
+        for (const src of [
+          "path P is line from (0, 0) to (10, 0)\nnumber X is operation of $P + 1",
+          "path P is line from (0, 0) to (10, 0)\nshape B is circle\nB contains $P",
+          "path P is line from (0, 0) to (10, 0)\npoint Pt is $P",
+        ]) {
+          const snap = runToEnd(src);
+          assert.equal(snap.state, "error");
+          assert.equal(snap.error?.code, "E_RUN_TYPE_CONVERSION");
+        }
+      });
+
+      it("[TC-02.6-17] [SyntaxError] rejects explicit cast syntax (`string(10)`, `number(\"5\")`, `10 as string`) as out of scope", () => {
+        for (const src of ["string S is string(10)", 'number N is number("5")', "string S is 10 as string"]) {
+          assert.equal(parse(src).ast, null);
+        }
+      });
     });
   });
 });

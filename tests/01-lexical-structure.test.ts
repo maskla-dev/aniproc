@@ -111,8 +111,19 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
         assert.ok(diag.fixTip && diag.fixTip.length > 0);
       });
 
-      it.todo("[TC-01.1-06] [SyntaxError] rejects curly-brace block delimiters (`{` and `}`) anywhere outside quoted strings");
-      it.todo("[TC-01.1-07] [SyntaxError] rejects two concatenated instructions on the same line without a newline (`shape A is square move A 10 up`)");
+      it("[TC-01.1-06] [SyntaxError] rejects curly-brace block delimiters (`{` and `}`) anywhere outside quoted strings", () => {
+        for (const src of ["{ move A 10 right }", "shape A is square { }"]) {
+          const parsed = parse(src);
+          assert.equal(parsed.ast, null);
+          assert.ok(parsed.diagnostics.some((d) => d.severity === "syntax"));
+        }
+      });
+
+      it("[TC-01.1-07] [SyntaxError] rejects two concatenated instructions on the same line without a newline (`shape A is square move A 10 up`)", () => {
+        const parsed = parse("shape A is square move A 10 up");
+        assert.equal(parsed.ast, null);
+        assert.ok(parsed.diagnostics.some((d) => d.severity === "syntax" && d.line === 1));
+      });
     });
 
     /**
@@ -120,10 +131,35 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
      * Fixture: tests/fixtures/01-lexical/valid/one-step-per-line.aniproc
      */
     describe("Rule 1.1.2: Multi-property declarations stay on one line via `,` and `and` (no implicit multiline continuation)", () => {
-      it.todo("[TC-01.1-08] [Valid] keeps comma-separated and `and`-bundled property clauses on a single logical instruction line");
-      it.todo("[TC-01.1-09] [Valid] parses equivalent multi-line styling when split across separate `have` lines");
-      it.todo("[TC-01.1-10] [SyntaxError] rejects a trailing comma at EOL attempting to wrap property assignments onto the next line");
-      it.todo("[TC-01.1-11] [SyntaxError] rejects a trailing `and` at EOL attempting to continue an instruction across a line break");
+      it("[TC-01.1-08] [Valid] keeps comma-separated and `and`-bundled property clauses on a single logical instruction line", () => {
+        const parsed = parse('shape Card is square\nCard have border "#2ec111" color and 2 weight, position at (100, 200)');
+        assert.deepEqual(parsed.diagnostics, []);
+        assert.equal(parsed.ast?.statements.length, 2);
+      });
+
+      it("[TC-01.1-09] [Valid] parses equivalent multi-line styling when split across separate `have` lines", () => {
+        const parsed = parse(
+          [
+            "shape Card is square",
+            'Card have border "#2ec111" color and 2 weight',
+            "Card have position at (100, 200)",
+          ].join("\n"),
+        );
+        assert.deepEqual(parsed.diagnostics, []);
+        assert.equal(parsed.ast?.statements.length, 3);
+      });
+
+      it("[TC-01.1-10] [SyntaxError] rejects a trailing comma at EOL attempting to wrap property assignments onto the next line", () => {
+        const parsed = parse('Card have border "#2ec111" color,\n\tposition at (100, 200)');
+        assert.equal(parsed.ast, null);
+        assert.ok(parsed.diagnostics.some((d) => d.severity === "syntax"));
+      });
+
+      it("[TC-01.1-11] [SyntaxError] rejects a trailing `and` at EOL attempting to continue an instruction across a line break", () => {
+        const parsed = parse('Card have border "#2ec111" color and\n\t2 weight');
+        assert.equal(parsed.ast, null);
+        assert.ok(parsed.diagnostics.some((d) => d.severity === "syntax"));
+      });
     });
   });
 
@@ -149,14 +185,20 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
         assert.ok((diag.fixTip ?? "").toLowerCase().includes("tab"));
       });
 
-      it.todo("[TC-01.2-03] [SyntaxError] rejects single leading space at beginning of a top-level line (` shape Card is square`)");
+      it("[TC-01.2-03] [SyntaxError] rejects single leading space at beginning of a top-level line (` shape Card is square`)", () => {
+        const { diagnostics } = tokenizeWithDiagnostics(" shape Card is square");
+        assert.ok(diagnostics.some((d) => d.code === "E_LEX_SPACE_INDENT" && d.line === 1));
+      });
 
       it("[TC-01.2-04] [SyntaxError] rejects mixed tab-then-space indentation (`\\t move Card 10 up`) at beginning of line", () => {
         const { diagnostics } = tokenizeWithDiagnostics("when X is 1 then\n\t move Card 10 up");
         assert.ok(diagnostics.some((d) => d.code === "E_LEX_SPACE_INDENT" && d.line === 2));
       });
 
-      it.todo("[TC-01.2-05] [SyntaxError] rejects mixed space-then-tab indentation (` \\tmove Card 10 up`) at beginning of line");
+      it("[TC-01.2-05] [SyntaxError] rejects mixed space-then-tab indentation (` \\tmove Card 10 up`) at beginning of line", () => {
+        const { diagnostics } = tokenizeWithDiagnostics("when X is 1 then\n \tmove Card 10 up");
+        assert.ok(diagnostics.some((d) => d.code === "E_LEX_SPACE_INDENT" && d.line === 2));
+      });
 
       it("[TC-01.2-06] [Boundary] allows standard ASCII spaces between tokens after the first non-whitespace token on an indented line", () => {
         const { tokens, diagnostics } = tokenizeWithDiagnostics("when X is 1 then\n\tmove   Card   10   up");
@@ -182,7 +224,19 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
      * Fixture: tests/fixtures/01-lexical/invalid/over-indented-block.aniproc
      */
     describe("Rule 1.2.2: Exact +1 tab per block nesting level and clean single/multi-level dedent", () => {
-      it.todo("[TC-01.2-07] [Valid] tracks multi-level nesting (1 tab, 2 tabs, 3 tabs) across nested `when`/`else`/`while` inside `activity`");
+      it("[TC-01.2-07] [Valid] tracks multi-level nesting (1 tab, 2 tabs, 3 tabs) across nested `when`/`else`/`while` inside `activity`", () => {
+        const source = [
+          "activity Deep with Target",
+          "\twhile X is less than 3",
+          "\t\twhen X is 1 then",
+          "\t\t\tmove $Target 10 right",
+          "\t\telse",
+          "\t\t\tmove $Target 10 left",
+        ].join("\n");
+        const parsed = parse(source);
+        assert.deepEqual(parsed.diagnostics, []);
+        assert.equal(parsed.ast?.statements[0]?.kind, "activityDecl");
+      });
 
       it("[TC-01.2-08] [Valid] emits a single DEDENT token when indentation decreases by 1 tab level (e.g., from `when` body to matching `else`)", () => {
         const source = ["when X is 1 then", "\tmove Box 10 right", "else", "\tmove Box 10 left"].join("\n");
@@ -193,7 +247,23 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
         assert.equal(tokens[elseIdx - 1]?.type, "DEDENT");
       });
 
-      it.todo("[TC-01.2-09] [Boundary] emits multiple consecutive DEDENT tokens when jumping directly from depth 3 back to top-level depth 0");
+      it("[TC-01.2-09] [Boundary] emits multiple consecutive DEDENT tokens when jumping directly from depth 3 back to top-level depth 0", () => {
+        const source = [
+          "when A is 1 then",
+          "\twhen B is 1 then",
+          "\t\twhen C is 1 then",
+          "\t\t\twait",
+          "wait",
+        ].join("\n");
+        const { tokens, diagnostics } = tokenizeWithDiagnostics(source);
+        assert.deepEqual(diagnostics, []);
+        const secondWaitIdx = tokens.findIndex((t) => t.value === "wait" && t.line === 5);
+        assert.ok(secondWaitIdx >= 3);
+        assert.deepEqual(
+          tokens.slice(secondWaitIdx - 3, secondWaitIdx).map((t) => t.type),
+          ["DEDENT", "DEDENT", "DEDENT"],
+        );
+      });
 
       it("[TC-01.2-10] [Boundary] flushes all remaining open INDENT scopes as implicit DEDENT tokens at EOF", () => {
         const source = ["while X is less than 10", "\twhen Y is 1 then", "\t\tmove Box 1 down"].join("\n");
@@ -279,9 +349,35 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
         ]);
       });
 
-      it.todo("[TC-01.3-03] [SyntaxError] rejects capitalized statement verbs (`Shape Box is square`, `Move Box 10 up`, `WHEN X is 1 then`) with lowercase keyword fixTip");
-      it.todo("[TC-01.3-04] [SyntaxError] rejects capitalized shape type `shape Box is Square` because `Square` is a custom `IDENT`, providing `shape Box is square` fixTip");
-      it.todo("[TC-01.3-05] [SyntaxError] rejects uppercase unit/curve spellings (`10DEG`, `2 Seconds`, `EASE-OUT`, `50 Percent`)");
+      it("[TC-01.3-03] [SyntaxError] rejects capitalized statement verbs (`Shape Box is square`, `Move Box 10 up`, `WHEN X is 1 then`) with lowercase keyword fixTip", () => {
+        for (const src of ["Shape Box is square", "Move Box 10 up", "WHEN X is 1 then\n\twait"]) {
+          const parsed = parse(src);
+          assert.equal(parsed.ast, null);
+          assert.ok(parsed.diagnostics.some((d) => d.severity === "syntax" && Boolean(d.fixTip)));
+        }
+      });
+
+      it("[TC-01.3-04] [SyntaxError] rejects capitalized shape type `shape Box is Square` because `Square` is a custom `IDENT`, providing `shape Box is square` fixTip", () => {
+        const parsed = parse("shape Box is Square");
+        assert.equal(parsed.ast, null);
+        const diag = parsed.diagnostics[0];
+        assert.ok(diag);
+        assert.equal(diag.severity, "syntax");
+        assert.ok(diag.fixTip && diag.fixTip.length > 0);
+      });
+
+      it("[TC-01.3-05] [SyntaxError] rejects uppercase unit/curve spellings (`10DEG`, `2 Seconds`, `EASE-OUT`, `50 Percent`)", () => {
+        for (const src of [
+          "rotate Box 10DEG right",
+          "move Box 10 right in 2 Seconds",
+          "move Box 10 right with EASE-OUT",
+          "move Box 50 Percent right",
+        ]) {
+          const parsed = parse(src);
+          assert.equal(parsed.ast, null, `Expected rejection for: ${src}`);
+          assert.ok(parsed.diagnostics.length > 0);
+        }
+      });
     });
   });
 
@@ -319,7 +415,22 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
         }
       });
 
-      it.todo("[TC-01.4-04] [Valid] enforces `[A-Z][A-Za-z0-9_]*` uniformly on shapes, groups, points, paths, numbers, strings, sets, activities, parameters, and `while ... in` variables");
+      it("[TC-01.4-04] [Valid] enforces `[A-Z][A-Za-z0-9_]*` uniformly on shapes, groups, points, paths, numbers, strings, sets, activities, parameters, and `while ... in` variables", () => {
+        const source = [
+          "shape S_1 is square",
+          "group G_1 of S_1",
+          "point P_1 is (10, 20)",
+          "path R_1 is line from (0, 0) to (10, 0)",
+          "number N_1 is 5",
+          'string T_1 is "ok"',
+          "set C_1 of S_1",
+          "activity A_1 with Param_1",
+          "\tmove $Param_1 5 right",
+          "while Item_1 in C_1",
+          "\tdo A_1 with $Item_1",
+        ].join("\n");
+        assert.deepEqual(parse(source).diagnostics, []);
+      });
 
       it("[TC-01.4-05] [SyntaxError] rejects lowercase-initial identifiers (`shape card is square`, `number count is 1`, `while item in Cards`) with initial-capital fixTip", () => {
         for (const src of ["shape card is square", "number count is 1", "while item in Cards\n\twait"]) {
@@ -339,9 +450,26 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
         }
       });
 
-      it.todo("[TC-01.4-07] [SyntaxError] rejects digit-initial identifiers (`shape 1Card is square`, `number 2ndSpot is 10`)");
-      it.todo("[TC-01.4-08] [SyntaxError] rejects hyphenated custom identifiers (`shape Blue-Card is square`) while keeping lowercase `ease-in-out` as a curve keyword");
-      it.todo("[TC-01.4-09] [SyntaxError] rejects non-ASCII / accented initial letters (`shape Árbol is circle`) outside `[A-Z]`");
+      it("[TC-01.4-07] [SyntaxError] rejects digit-initial identifiers (`shape 1Card is square`, `number 2ndSpot is 10`)", () => {
+        for (const src of ["shape 1Card is square", "number 2ndSpot is 10"]) {
+          const parsed = parse(src);
+          assert.equal(parsed.ast, null);
+          assert.ok(parsed.diagnostics.length > 0);
+        }
+      });
+
+      it("[TC-01.4-08] [SyntaxError] rejects hyphenated custom identifiers (`shape Blue-Card is square`) while keeping lowercase `ease-in-out` as a curve keyword", () => {
+        assert.equal(parse("shape Blue-Card is square").ast, null);
+        const curve = tokenizeWithDiagnostics("ease-in-out");
+        assert.deepEqual(curve.diagnostics, []);
+        assert.equal(curve.tokens[0]?.type, "KW_CTX");
+      });
+
+      it("[TC-01.4-09] [SyntaxError] rejects non-ASCII / accented initial letters (`shape Árbol is circle`) outside `[A-Z]`", () => {
+        const res = tokenizeWithDiagnostics("shape Árbol is circle");
+        assert.ok(res.diagnostics.length > 0);
+        assert.equal(parse("shape Árbol is circle").ast, null);
+      });
     });
 
     /**
@@ -349,9 +477,45 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
      * Fixture: tests/fixtures/01-lexical/valid/case-distinct-identifiers.aniproc
      */
     describe("Rule 1.4.2: Zero keyword collisions when referencing bare `[A-Z]` identifiers", () => {
-      it.todo("[TC-01.4-10] [Valid] resolves bare identifiers `Size`, `Min`, `Max`, `Sin`, `Length`, `Down`, `Center` unambiguously inside `operation of` formulas");
-      it.todo("[TC-01.4-11] [Valid] resolves bare identifiers `Position`, `Width`, `Front`, `Back`, `Anchor` unambiguously on either side of `when`/`while` conditions");
-      it.todo("[TC-01.4-12] [Valid] distinguishes named `point` `Center` or `Up` from lowercase compass landmarks `center` and `up` inside `path` steps");
+      it("[TC-01.4-10] [Valid] resolves bare identifiers `Size`, `Min`, `Max`, `Sin`, `Length`, `Down`, `Center` unambiguously inside `operation of` formulas", () => {
+        const parsed = parse("number R is operation of Size + Min + Max + Sin + Length + Down + Center");
+        assert.deepEqual(parsed.diagnostics, []);
+        assert.equal(parsed.ast?.statements[0]?.kind, "varDecl");
+      });
+
+      it("[TC-01.4-11] [Valid] resolves bare identifiers `Position`, `Width`, `Front`, `Back`, `Anchor` unambiguously on either side of `when`/`while` conditions", () => {
+        const parsed = parse(
+          [
+            "when Position is Width and Front is not Back or Anchor is greater than 0 then",
+            "\twait",
+          ].join("\n"),
+        );
+        assert.deepEqual(parsed.diagnostics, []);
+        assert.equal(parsed.ast?.statements[0]?.kind, "when");
+      });
+
+      it("[TC-01.4-12] [Valid] distinguishes named `point` `Center` or `Up` from lowercase compass landmarks `center` and `up` inside `path` steps", () => {
+        const parsed = parse(
+          [
+            "point Center is (10, 20)",
+            "point Up is (30, 40)",
+            "path P",
+            "\tstart at Center",
+            "\tline to center",
+            "\tline to Up",
+            "\tline to up",
+          ].join("\n"),
+        );
+        assert.deepEqual(parsed.diagnostics, []);
+        const pDecl = parsed.ast?.statements[2];
+        assert.equal(pDecl?.kind, "pathBlockDecl");
+        if (pDecl?.kind === "pathBlockDecl") {
+          assert.equal(pDecl.steps[0]?.kind === "start" && pDecl.steps[0].target.kind, "ident");
+          assert.equal(pDecl.steps[1]?.kind === "line" && pDecl.steps[1].target.kind, "compass");
+          assert.equal(pDecl.steps[2]?.kind === "line" && pDecl.steps[2].target.kind, "ident");
+          assert.equal(pDecl.steps[3]?.kind === "line" && pDecl.steps[3].target.kind, "compass");
+        }
+      });
     });
   });
 
@@ -370,7 +534,14 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
         assert.deepEqual(strs, ["Hello, world!", "Welcome to Aniproc"]);
       });
 
-      it.todo("[TC-01.5-02] [Boundary] tokenizes empty strings (`\"\"` and `''`) with decoded value length 0");
+      it("[TC-01.5-02] [Boundary] tokenizes empty strings (`\"\"` and `''`) with decoded value length 0", () => {
+        const { tokens, diagnostics } = tokenizeWithDiagnostics('string A is ""\nstring B is \'\'');
+        assert.deepEqual(diagnostics, []);
+        assert.deepEqual(
+          tokens.filter((t) => t.type === "STR").map((t) => t.value),
+          ["", ""],
+        );
+      });
 
       it("[TC-01.5-03] [Valid] tokenizes quoted HEX (`\"#12aabb\"`), RGB (`\"rgb(10, 20, 30)\"`), and RGBA (`\"rgba(10, 20, 30, 0.1)\"`) color literals as strings", () => {
         const source = '"#12aabb" "rgb(10, 20, 30)" "rgba(10, 20, 30, 0.1)"';
@@ -395,7 +566,14 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
         );
       });
 
-      it.todo("[TC-01.5-05] [Valid] allows unescaped single quotes inside double-quoted strings and unescaped double quotes inside single-quoted strings");
+      it("[TC-01.5-05] [Valid] allows unescaped single quotes inside double-quoted strings and unescaped double quotes inside single-quoted strings", () => {
+        const { tokens, diagnostics } = tokenizeWithDiagnostics(`"It's ok" 'Say "hi"'`);
+        assert.deepEqual(diagnostics, []);
+        assert.deepEqual(
+          tokens.filter((t) => t.type === "STR").map((t) => t.value),
+          ["It's ok", 'Say "hi"'],
+        );
+      });
 
       it("[TC-01.5-06] [SyntaxError] rejects unquoted HEX color `Card have border #12aabb color` (where `#` begins a comment) with a put-quotes-around-color fixTip", () => {
         const parsed = parse("Card have border #12aabb color");
@@ -407,7 +585,13 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
         assert.ok(diag.fixTip && diag.fixTip.length > 0);
       });
 
-      it.todo("[TC-01.5-07] [SyntaxError] rejects unquoted RGB/word colors (`Card have background red color` or `rgb(10, 20, 30)` without quotes)");
+      it("[TC-01.5-07] [SyntaxError] rejects unquoted RGB/word colors (`Card have background red color` or `rgb(10, 20, 30)` without quotes)", () => {
+        for (const src of ["Card have background red color", "Card have background rgb(10, 20, 30) color"]) {
+          const parsed = parse(src);
+          assert.equal(parsed.ast, null);
+          assert.ok(parsed.diagnostics.length > 0);
+        }
+      });
 
       it("[TC-01.5-08] [SyntaxError] rejects unterminated string literals reaching EOL or EOF (including trailing `\\\"` before EOL)", () => {
         for (const bad of ['string Bad is "unterminated\nstring Ok is "ok"', "string S is 'abc\\", 'string S is "abc\\"']) {
@@ -419,7 +603,10 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
         }
       });
 
-      it.todo("[TC-01.5-09] [SyntaxError] rejects raw multiline string literals spanning an unescaped newline");
+      it("[TC-01.5-09] [SyntaxError] rejects raw multiline string literals spanning an unescaped newline", () => {
+        const { diagnostics } = tokenizeWithDiagnostics('string Multi is "line1\nline2"');
+        assert.ok(diagnostics.some((d) => d.code === "E_LEX_UNTERMINATED_STRING" && d.line === 1));
+      });
     });
 
     /**
@@ -442,7 +629,12 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
         ]);
       });
 
-      it.todo("[TC-01.5-11] [SyntaxError] rejects malformed numeric literals with leading/trailing/multiple decimal points (`.5`, `5.`, `1.2.3`)");
+      it("[TC-01.5-11] [SyntaxError] rejects malformed numeric literals with leading/trailing/multiple decimal points (`.5`, `5.`, `1.2.3`)", () => {
+        for (const bad of [".5", "5.", "1.2.3"]) {
+          const { diagnostics } = tokenizeWithDiagnostics(`number X is ${bad}`);
+          assert.ok(diagnostics.length > 0, `Expected lexical error for ${bad}`);
+        }
+      });
 
       it("[TC-01.5-12] [Valid] tokenizes attached degree and radian angle tokens (`0deg`, `10deg`, `-45deg`, `22.5deg`, `1.5rad`, `-3.14rad`)", () => {
         const { tokens, diagnostics } = tokenizeWithDiagnostics("0deg 10deg -45deg 22.5deg 1.5rad -3.14rad");
@@ -461,11 +653,59 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
         );
       });
 
-      it.todo("[TC-01.5-13] [SyntaxError] rejects detached angle units with whitespace (`rotate Box 10 deg left`) and unknown angle units (`10grad`, `10turn`)");
-      it.todo("[TC-01.5-14] [Valid] tokenizes space-separated duration pairs for `milliseconds`, `seconds`, and `minutes` (`300 milliseconds`, `0.5 seconds`, `2 minutes`)");
-      it.todo("[TC-01.5-15] [SyntaxError] rejects abbreviated, attached, or misspelled time units (`300ms`, `2s`, `1 sec`, `500 miliseconds`, `1 second`)");
-      it.todo("[TC-01.5-16] [Valid] tokenizes space-separated percentage quantities (`0 percent`, `50 percent`, `150 percent`, `-10.5 percent`)");
-      it.todo("[TC-01.5-17] [SyntaxError] rejects `%` symbol used as a percentage suffix (`50%`, `150%`) outside `operation of` modulo expressions");
+      it("[TC-01.5-13] [SyntaxError] rejects detached angle units with whitespace (`rotate Box 10 deg left`) and unknown angle units (`10grad`, `10turn`)", () => {
+        for (const src of ["rotate Box 10 deg left", "rotate Box 10grad left", "rotate Box 10turn left"]) {
+          const parsed = parse(src);
+          assert.equal(parsed.ast, null);
+          assert.ok(parsed.diagnostics.length > 0);
+        }
+      });
+
+      it("[TC-01.5-14] [Valid] tokenizes space-separated duration pairs for `milliseconds`, `seconds`, and `minutes` (`300 milliseconds`, `0.5 seconds`, `2 minutes`)", () => {
+        const { tokens, diagnostics } = tokenizeWithDiagnostics("300 milliseconds 0.5 seconds 2 minutes");
+        assert.deepEqual(diagnostics, []);
+        assert.deepEqual(tokenSummary(tokens), [
+          ["NUM", "300"],
+          ["KW_CORE", "milliseconds"],
+          ["NUM", "0.5"],
+          ["KW_CORE", "seconds"],
+          ["NUM", "2"],
+          ["KW_CORE", "minutes"],
+          ["EOL", "\n"],
+        ]);
+      });
+
+      it("[TC-01.5-15] [SyntaxError] rejects abbreviated, attached, or misspelled time units (`300ms`, `2s`, `1 sec`, `500 miliseconds`, `1 second`)", () => {
+        for (const bad of ["300ms", "2s", "1 sec", "500 miliseconds", "1 second"]) {
+          const parsed = parse(`wait ${bad}`);
+          assert.equal(parsed.ast, null, `Expected rejection for wait ${bad}`);
+          assert.ok(parsed.diagnostics.length > 0);
+        }
+      });
+
+      it("[TC-01.5-16] [Valid] tokenizes space-separated percentage quantities (`0 percent`, `50 percent`, `150 percent`, `-10.5 percent`)", () => {
+        const { tokens, diagnostics } = tokenizeWithDiagnostics("0 percent 50 percent 150 percent -10.5 percent");
+        assert.deepEqual(diagnostics, []);
+        assert.deepEqual(tokenSummary(tokens), [
+          ["NUM", "0"],
+          ["KW_CTX", "percent"],
+          ["NUM", "50"],
+          ["KW_CTX", "percent"],
+          ["NUM", "150"],
+          ["KW_CTX", "percent"],
+          ["NUM", "-10.5"],
+          ["KW_CTX", "percent"],
+          ["EOL", "\n"],
+        ]);
+      });
+
+      it("[TC-01.5-17] [SyntaxError] rejects `%` symbol used as a percentage suffix (`50%`, `150%`) outside `operation of` modulo expressions", () => {
+        for (const src of ["move Box 50% right", "resize Box size 150%"]) {
+          const parsed = parse(src);
+          assert.equal(parsed.ast, null);
+          assert.ok(parsed.diagnostics.length > 0);
+        }
+      });
     });
   });
 
@@ -494,7 +734,17 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
         ]);
       });
 
-      it.todo("[TC-01.6-03] [Boundary] handles an empty `#` at EOL or EOF (`shape Box is square #`) cleanly");
+      it("[TC-01.6-03] [Boundary] handles an empty `#` at EOL or EOF (`shape Box is square #`) cleanly", () => {
+        const { tokens, diagnostics } = tokenizeWithDiagnostics("shape Box is square #");
+        assert.deepEqual(diagnostics, []);
+        assert.deepEqual(tokenSummary(tokens), [
+          ["KW_CORE", "shape"],
+          ["IDENT", "Box"],
+          ["KW_CORE", "is"],
+          ["KW_CORE", "square"],
+          ["EOL", "\n"],
+        ]);
+      });
 
       it("[TC-01.6-04] [Valid] preserves `#` inside double-quoted and single-quoted strings (`\"#12aabb\"`, `'#ffcc00'`, `\"Issue #42\"`) followed by a trailing unquoted `#` comment", () => {
         const source =
@@ -507,7 +757,13 @@ describe("Section 1: Lexical Structure & Formatting (docs/01-Lexical-Structure.m
         );
       });
 
-      it.todo("[TC-01.6-05] [SyntaxError] rejects C-style `/* ... */` and `//` comment syntax as invalid tokens (no multi-line block comments exist)");
+      it("[TC-01.6-05] [SyntaxError] rejects C-style `/* ... */` and `//` comment syntax as invalid tokens (no multi-line block comments exist)", () => {
+        for (const src of ["/* block comment */\nwait", "// line comment\nwait"]) {
+          const parsed = parse(src);
+          assert.equal(parsed.ast, null);
+          assert.ok(parsed.diagnostics.length > 0);
+        }
+      });
     });
   });
 });

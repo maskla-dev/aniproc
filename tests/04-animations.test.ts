@@ -43,15 +43,45 @@ function assertNear(actual: number, expected: number, eps = 1e-4): void {
 describe("Section 4: Animations & Transitions (docs/04-Animations.md)", () => {
   describe("§4.1 Instant Updates vs. Animated Changes", () => {
     describe("Rule 4.1.1: `with`/`have` apply in `0ms` without duration/curves; animation verbs interpolate over `0.3s` `linear` by default", () => {
-      it.todo("[TC-04.1-01] [Valid] applies `with` and `have` mutations immediately at the current virtual timestamp without consuming frame time");
-      it.todo("[TC-04.1-02] [Valid] runs `move`, `resize`, `rotate`, and `recolor` over `300ms` (`0.3 seconds`) with `linear` pacing when `in` and `with` are omitted");
-      it.todo("[TC-04.1-03] [SyntaxError] rejects `in {duration}` and transition curve keywords on instant `have` instructions");
+      it("[TC-04.1-01] [Valid] applies `with` and `have` mutations immediately at the current virtual timestamp without consuming frame time", () => {
+        const snap = runAll('shape S is square with length 100\nS have background "#ff0000" color');
+        assert.equal(snap.elapsedMs, 0);
+        assert.equal(getNode(snap, "S").backgroundColor, "#ff0000");
+      });
+
+      it("[TC-04.1-02] [Valid] runs `move`, `resize`, `rotate`, and `recolor` over `300ms` (`0.3 seconds`) with `linear` pacing when `in` and `with` are omitted", () => {
+        const engine = makeEngine("shape S is square with position at (100, 100)\nmove S 60 right");
+        engine.play();
+        const mid = engine.tick(150);
+        assert.equal(mid.state, "playing");
+        assertNear(getNode(mid, "S").position?.horizontal ?? 0, 130);
+        const end = engine.tick(150);
+        assert.equal(end.state, "completed");
+        assert.equal(end.elapsedMs, 300);
+        assertNear(getNode(end, "S").position?.horizontal ?? 0, 160);
+      });
+
+      it("[TC-04.1-03] [SyntaxError] rejects `in {duration}` and transition curve keywords on instant `have` instructions", () => {
+        assert.equal(parse('Box have background "#ff0000" color in 2 seconds').ast, null);
+        assert.equal(parse('Box have background "#ff0000" color with ease-out').ast, null);
+      });
     });
   });
 
   describe("§4.2 Animation Instructions (`move`, `resize`, `rotate`, `recolor`)", () => {
     describe("Rule 4.2.1: Directional `move` (`up`, `down`, `left`, `right`), compound `and`, canvas-axis `percent`, negative deltas, and hidden-target guard", () => {
-      it.todo("[TC-04.2-01] [Valid] `move ... right` increases `horizontal`, `left` decreases `horizontal`, `down` increases `vertical`, and `up` decreases `vertical`");
+      it("[TC-04.2-01] [Valid] `move ... right` increases `horizontal`, `left` decreases `horizontal`, `down` increases `vertical`, and `up` decreases `vertical`", () => {
+        const snap = runAll(
+          [
+            "shape S is square with position at (200, 200)",
+            "move S 40 right in 0 seconds",
+            "move S 10 left in 0 seconds",
+            "move S 30 down in 0 seconds",
+            "move S 5 up in 0 seconds",
+          ].join("\n"),
+        );
+        assert.deepEqual(getNode(snap, "S").position, { horizontal: 230, vertical: 225 });
+      });
 
       it("[TC-04.2-02] [Valid] interpolates compound multi-direction `move A_circle 20 up and 10 left` diagonally over a single shared duration and curve", () => {
         const engine = makeEngine(
@@ -77,7 +107,10 @@ describe("Section 4: Animations & Transitions (docs/04-Animations.md)", () => {
         assertNear(getNode(snap, "Box").position?.vertical ?? 0, 200);
       });
 
-      it.todo("[TC-04.2-04] [Valid] reverses movement direction when distance is negative (`move Box -10 right` decreases `horizontal` by `10`)");
+      it("[TC-04.2-04] [Valid] reverses movement direction when distance is negative (`move Box -10 right` decreases `horizontal` by `10`)", () => {
+        const snap = runAll("shape Box is square with position at (100, 100)\nmove Box -10 right in 0 seconds");
+        assert.deepEqual(getNode(snap, "Box").position, { horizontal: 90, vertical: 100 });
+      });
 
       it("[TC-04.2-05] [RuntimeError] halts with an explicit runtime error when attempting to `move` an element whose `position` is currently `none`", () => {
         const err = runAll("shape A is square\nA have none position\nmove A 10 right");
@@ -87,8 +120,30 @@ describe("Section 4: Animations & Transitions (docs/04-Animations.md)", () => {
     });
 
     describe("Rule 4.2.2: `resize` explicit property target, strict positivity (`> 0`), SSS `triangle`, symmetrical replication, local-axis rotated scaling, and `pivot at`", () => {
-      it.todo("[TC-04.2-06] [Valid] scales intrinsic geometry properties (`length`, `radius`, `width`, `height`, `hypotenuse`, `adjacent`, `opposite`, `major`, `minor`) by decimal (`1.5`) or `percent` (`150 percent`)");
-      it.todo("[TC-04.2-07] [SyntaxError] rejects `resize` without an explicit geometry property or `size` target (`resize Card 1.5`)");
+      it("[TC-04.2-06] [Valid] scales intrinsic geometry properties (`length`, `radius`, `width`, `height`, `hypotenuse`, `adjacent`, `opposite`, `major`, `minor`) by decimal (`1.5`) or `percent` (`150 percent`)", () => {
+        const snap = runAll(
+          [
+            "shape Sq is square with length 80",
+            "shape Rect is rectangle with width 100, height 50",
+            "shape Circ is circle with radius 40",
+            "shape Ov is oval with major 60, minor 40",
+            "resize Sq length 1.5 in 0 seconds",
+            "resize Rect width 150 percent in 0 seconds",
+            "resize Rect height 2 in 0 seconds",
+            "resize Circ radius 0.5 in 0 seconds",
+            "resize Ov major 1.5 in 0 seconds",
+            "resize Ov minor 50 percent in 0 seconds",
+          ].join("\n"),
+        );
+        assert.deepEqual(getNode(snap, "Sq").geometry, { kind: "square", length: 120 });
+        assert.deepEqual(getNode(snap, "Rect").geometry, { kind: "rectangle", width: 150, height: 100 });
+        assert.deepEqual(getNode(snap, "Circ").geometry, { kind: "circle", radius: 20 });
+        assert.deepEqual(getNode(snap, "Ov").geometry, { kind: "oval", major: 90, minor: 20 });
+      });
+
+      it("[TC-04.2-07] [SyntaxError] rejects `resize` without an explicit geometry property or `size` target (`resize Card 1.5`)", () => {
+        assert.equal(parse("resize Card 1.5").ast, null);
+      });
 
       it("[TC-04.2-08] [RuntimeError] halts with an explicit runtime error when `{scaleFactor}` is `0`, negative (`-1.5`, `0 percent`, `-50 percent`), or non-finite", () => {
         for (const bad of ["size 0", "length -1.5", "size 0 percent", "size -50 percent"]) {
@@ -98,8 +153,28 @@ describe("Section 4: Animations & Transitions (docs/04-Animations.md)", () => {
         }
       });
 
-      it.todo("[TC-04.2-09] [Valid] scales a single `triangle` side (`resize Tri hypotenuse 1.2`) and recomputes SSS vertices smoothly across intermediate frames");
-      it.todo("[TC-04.2-10] [RuntimeError] halts with a triangle-inequality runtime error when `resize` stretches or shrinks a `triangle` side past valid SSS bounds");
+      it("[TC-04.2-09] [Valid] scales a single `triangle` side (`resize Tri hypotenuse 1.2`) and recomputes SSS vertices smoothly across intermediate frames", () => {
+        const engine = makeEngine("shape Tri is triangle\nresize Tri hypotenuse 1.2 in 1 seconds");
+        engine.play();
+        const mid = engine.tick(500);
+        const triMid = getNode(mid, "Tri").geometry;
+        assert.equal(triMid?.kind, "triangle");
+        if (triMid?.kind === "triangle") {
+          assertNear(triMid.hypotenuse, 88);
+        }
+        const end = engine.tick(500);
+        assert.equal(end.state, "completed");
+        const triEnd = getNode(end, "Tri").geometry;
+        if (triEnd?.kind === "triangle") {
+          assertNear(triEnd.hypotenuse, 96);
+        }
+      });
+
+      it("[TC-04.2-10] [RuntimeError] halts with a triangle-inequality runtime error when `resize` stretches or shrinks a `triangle` side past valid SSS bounds", () => {
+        const bad = runAll("shape Tri is triangle\nresize Tri hypotenuse 5 in 0 seconds");
+        assert.equal(bad.state, "error");
+        assert.equal(bad.error?.code, "E_RUN_INVALID_TRIANGLE");
+      });
 
       it("[TC-04.2-11] [Valid] replicates single-axis `resize ... size width` and `resize ... size height` uniformly onto both axes on symmetrical shapes (`square` and `circle`)", () => {
         const snap = runAll(
@@ -116,7 +191,17 @@ describe("Section 4: Animations & Transitions (docs/04-Animations.md)", () => {
         assertNear(getNode(snap, "Circ").size.height, 120);
       });
 
-      it.todo("[TC-04.2-12] [Valid] scales rotated non-symmetrical elements (`rectangle`, `oval`, `triangle`, `group`) along their unrotated local width/height axes without shearing corners into a parallelogram");
+      it("[TC-04.2-12] [Valid] scales rotated non-symmetrical elements (`rectangle`, `oval`, `triangle`, `group`) along their unrotated local width/height axes without shearing corners into a parallelogram", () => {
+        const snap = runAll(
+          [
+            "shape R is rectangle with width 100, height 50, border 0 weight, orientation 30deg",
+            "resize R size width 2 in 0 seconds",
+          ].join("\n"),
+        );
+        assert.equal(snap.state, "completed");
+        assert.deepEqual(getNode(snap, "R").geometry, { kind: "rectangle", width: 200, height: 50 });
+        assertNear(getNode(snap, "R").orientationDeg, 30);
+      });
 
       it("[TC-04.2-13] [Valid] pivots wrapping-box `size` scaling around the element's current `anchor` by default, or around `with pivot at {compass | PointId | (h, v)}` when specified", () => {
         const snap = runAll(
@@ -139,7 +224,11 @@ describe("Section 4: Animations & Transitions (docs/04-Animations.md)", () => {
         assert.deepEqual(p2.diagnostics, []);
       });
 
-      it.todo("[TC-04.2-15] [SyntaxError] rejects `pivot at` on intrinsic geometry property resizes (`resize Box length 1.5 with pivot at up left`)");
+      it("[TC-04.2-15] [SyntaxError] rejects `pivot at` on intrinsic geometry property resizes (`resize Box length 1.5 with pivot at up left`)", () => {
+        const res = parse("resize Box length 1.5 with pivot at up left");
+        assert.equal(res.ast, null);
+        assert.ok(res.diagnostics.some((d) => d.code === "E_SYN_DUPLICATE_MODIFIER"));
+      });
     });
 
     describe("Rule 4.2.3: `rotate {ShapeId} {angle}{deg | rad} {left | right}`", () => {
@@ -154,8 +243,22 @@ describe("Section 4: Animations & Transitions (docs/04-Animations.md)", () => {
         assertNear(getNode(snap, "A").orientationDeg, 60);
       });
 
-      it.todo("[TC-04.2-17] [Valid] supports negative angle deltas (`rotate Dial -45deg right`) and numeric/angle `$Var` substitutions");
-      it.todo("[TC-04.2-18] [SyntaxError] rejects `rotate` missing direction (`rotate Dial 45deg`) or using vertical directions (`rotate Dial 45deg up`)");
+      it("[TC-04.2-17] [Valid] supports negative angle deltas (`rotate Dial -45deg right`) and numeric/angle `$Var` substitutions", () => {
+        const snap = runAll(
+          [
+            "number Spin is 30",
+            "shape Dial is square",
+            "rotate Dial -45deg right in 0 seconds",
+            "rotate Dial $Spin right in 0 seconds",
+          ].join("\n"),
+        );
+        assertNear(getNode(snap, "Dial").orientationDeg, -15);
+      });
+
+      it("[TC-04.2-18] [SyntaxError] rejects `rotate` missing direction (`rotate Dial 45deg`) or using vertical directions (`rotate Dial 45deg up`)", () => {
+        assert.equal(parse("rotate Dial 45deg").ast, null);
+        assert.equal(parse("rotate Dial 45deg up").ast, null);
+      });
     });
 
     describe("Rule 4.2.4: `recolor {ShapeId} {background | border | text} {colorString | $ColorVar}`", () => {
@@ -180,7 +283,11 @@ describe("Section 4: Animations & Transitions (docs/04-Animations.md)", () => {
         assert.equal(getNode(end, "Box").textColor, "rgba(10, 20, 30, 0.5)");
       });
 
-      it.todo("[TC-04.2-20] [SyntaxError] rejects `recolor` missing the required color channel (`recolor Card \"#ff0000\"`) with a fixTip naming `background`, `border`, or `text`");
+      it("[TC-04.2-20] [SyntaxError] rejects `recolor` missing the required color channel (`recolor Card \"#ff0000\"`) with a fixTip naming `background`, `border`, or `text`", () => {
+        const res = parse('recolor Card "#ff0000"');
+        assert.equal(res.ast, null);
+        assert.ok(res.diagnostics.some((d) => d.severity === "syntax" && Boolean(d.fixTip)));
+      });
 
       it("[TC-04.2-21] [RuntimeError] halts with a plain-English runtime error when `recolor` receives a malformed non-color string (`recolor Card background \"not-a-color\"`)", () => {
         const bad = runAll('shape Card is square\nrecolor Card background "not-a-color"');
@@ -192,7 +299,20 @@ describe("Section 4: Animations & Transitions (docs/04-Animations.md)", () => {
 
   describe("§4.3 Timing & Duration (`in`)", () => {
     describe("Rule 4.3.1: `milliseconds`, `seconds`, `minutes`, `0` duration instant snap, and `< 0` runtime error", () => {
-      it.todo("[TC-04.3-01] [Valid] converts `milliseconds` (`1ms`), `seconds` (`1000ms`), and `minutes` (`60000ms`) accurately including fractional values (`0.5 seconds` = `500ms`)");
+      it("[TC-04.3-01] [Valid] converts `milliseconds` (`1ms`), `seconds` (`1000ms`), and `minutes` (`60000ms`) accurately including fractional values (`0.5 seconds` = `500ms`)", () => {
+        const engine = makeEngine(
+          [
+            "shape S is square",
+            "move S 10 right in 250 milliseconds",
+            "move S 10 right in 0.5 seconds",
+            "move S 10 right in 0.01 minutes",
+          ].join("\n"),
+        );
+        engine.play();
+        const end = engine.tick(250 + 500 + 600);
+        assert.equal(end.state, "completed");
+        assert.equal(end.elapsedMs, 1350);
+      });
 
       it("[TC-04.3-02] [Boundary] completes `in 0 seconds` / `in 0 milliseconds` immediately in `0ms` while still preserving per-property FIFO queue ordering", () => {
         const engine = makeEngine(
@@ -213,7 +333,11 @@ describe("Section 4: Animations & Transitions (docs/04-Animations.md)", () => {
         assertNear(getNode(done, "Box").position?.vertical ?? 0, 150);
       });
 
-      it.todo("[TC-04.3-03] [SyntaxError] rejects single-`l` `miliseconds`, singular `second`/`minute`/`millisecond`, and shorthand `ms`/`s`/`m`");
+      it("[TC-04.3-03] [SyntaxError] rejects single-`l` `miliseconds`, singular `second`/`minute`/`millisecond`, and shorthand `ms`/`s`/`m`", () => {
+        for (const bad of ["100 miliseconds", "1 second", "1 minute", "1 millisecond", "100 ms", "2 s", "1 m"]) {
+          assert.equal(parse(`move Box 10 right in ${bad}`).ast, null, `Expected rejection for: ${bad}`);
+        }
+      });
 
       it("[TC-04.3-04] [RuntimeError] halts playback with an explicit runtime error when duration evaluates to `< 0` (`in -2 seconds` or negative `$Duration`)", () => {
         const neg1 = runAll("shape A is square\nmove A 10 right in -2 seconds");
@@ -257,13 +381,28 @@ describe("Section 4: Animations & Transitions (docs/04-Animations.md)", () => {
         assert.ok(res.diagnostics.some((d) => d.code === "E_SYN_DUPLICATE_MODIFIER"));
       });
 
-      it.todo("[TC-04.4-04] [SyntaxError] rejects unknown curve names (`with cubic-bezier`, `with bounce`, `with spring`)");
+      it("[TC-04.4-04] [SyntaxError] rejects unknown curve names (`with cubic-bezier`, `with bounce`, `with spring`)", () => {
+        for (const bad of ["cubic-bezier", "bounce", "spring"]) {
+          assert.equal(parse(`move Box 10 right with ${bad}`).ast, null);
+        }
+      });
     });
   });
 
   describe("§4.5 Matching Another Shape (`to` and `offset`)", () => {
     describe("Rules 4.5.1–4.5.5: Start-of-execution target sampling, anchor-to-anchor `move to` + `offset`, `rotate to`, `resize to`, and `recolor to`", () => {
-      it.todo("[TC-04.5-01] [Valid] samples `{ReferenceTarget}`'s target property at the exact tick the animation starts executing at the head of its queue (reflecting earlier mutations/animations on `{ReferenceTarget}`)");
+      it("[TC-04.5-01] [Valid] samples `{ReferenceTarget}`'s target property at the exact tick the animation starts executing at the head of its queue (reflecting earlier mutations/animations on `{ReferenceTarget}`)", () => {
+        const snap = runAll(
+          [
+            "shape A is square with position at (50, 50)",
+            "shape B is circle with position at (100, 100)",
+            "move B 200 right in 200 milliseconds",
+            "move A to B in 200 milliseconds",
+          ].join("\n"),
+        );
+        assertNear(getNode(snap, "A").position?.horizontal ?? 0, 300);
+        assertNear(getNode(snap, "A").position?.vertical ?? 0, 100);
+      });
 
       it("[TC-04.5-02] [Valid] `move {Source} to {Target}` aligns `{Source}`'s `position` (`anchor`) directly to `{Target}`'s active `(horizontal, vertical)` `position` (or named `point` / compass indicator)", () => {
         const snap = runAll(
@@ -289,7 +428,17 @@ describe("Section 4: Animations & Transitions (docs/04-Animations.md)", () => {
         assertNear(getNode(snap, "Box").position?.vertical ?? 0, 100);
       });
 
-      it.todo("[TC-04.5-04] [RuntimeError] halts `move {Source} to {Target}` with a runtime error if `{Source}` or `{Target}` has `none position` or if `{Target}` is an empty `group`");
+      it("[TC-04.5-04] [RuntimeError] halts `move {Source} to {Target}` with a runtime error if `{Source}` or `{Target}` has `none position` or if `{Target}` is an empty `group`", () => {
+        for (const src of [
+          "shape A is square with none position\nshape B is circle\nmove A to B",
+          "shape A is square\nshape B is circle with none position\nmove A to B",
+          "shape A is square\nshape M is circle\ngroup G of M\nremove M from G\nmove A to G",
+        ]) {
+          const err = runAll(src);
+          assert.equal(err.state, "error");
+          assert.equal(err.error?.code, "E_RUN_HIDDEN_TARGET");
+        }
+      });
 
       it("[TC-04.5-05] [Valid] `rotate {Source} to {Target}` transitions `{Source}`'s `orientation` to `{Target}`'s active numeric `orientation` across `shape`, `group`, and `path` targets", () => {
         const snap = runAll(
@@ -302,7 +451,16 @@ describe("Section 4: Animations & Transitions (docs/04-Animations.md)", () => {
         assertNear(getNode(snap, "A").orientationDeg, 45);
       });
 
-      it.todo("[TC-04.5-06] [Valid] `resize {Source} {geometryProp} to {Target}` matches intrinsic geometry when both shapes share `{geometryProp}` (enforcing triangle inequality on `triangle` sides)");
+      it("[TC-04.5-06] [Valid] `resize {Source} {geometryProp} to {Target}` matches intrinsic geometry when both shapes share `{geometryProp}` (enforcing triangle inequality on `triangle` sides)", () => {
+        const snap = runAll(
+          [
+            "shape A is square with length 50",
+            "shape B is square with length 120",
+            "resize A length to B in 0 seconds",
+          ].join("\n"),
+        );
+        assert.deepEqual(getNode(snap, "A").geometry, { kind: "square", length: 120 });
+      });
 
       it("[TC-04.5-07] [RuntimeError] halts `resize SquareA length to CircleB` with a plain-English runtime error advising `size`, `size width`, or `size height`", () => {
         const err = runAll("shape SquareA is square\nshape CircleB is circle\nresize SquareA length to CircleB");
@@ -322,9 +480,42 @@ describe("Section 4: Animations & Transitions (docs/04-Animations.md)", () => {
         assertNear(getNode(snap, "A").size.height, 164);
       });
 
-      it.todo("[TC-04.5-09] [Valid] `resize {Source} size to {Target}` scales 2-axis targets along both local axes and scales symmetrical `square`/`circle` uniformly to `min(Target.size.width, Target.size.height)`");
-      it.todo("[TC-04.5-10] [RuntimeError] halts `resize ... size ... to {Target}` when `{Target}` is hidden (`none position`), an empty `group`, or has `0` pixel span on the matched axis");
-      it.todo("[TC-04.5-11] [Valid] `recolor {Source} {channel} to {Target}` smoothly transitions `{Source}`'s `background`, `border`, or `text` color to `{Target}`'s active color on that channel");
+      it("[TC-04.5-09] [Valid] `resize {Source} size to {Target}` scales 2-axis targets along both local axes and scales symmetrical `square`/`circle` uniformly to `min(Target.size.width, Target.size.height)`", () => {
+        const snap = runAll(
+          [
+            "shape Sq is square with length 80, border 0 weight",
+            "shape Rect is rectangle with width 200, height 100, border 0 weight",
+            "shape Target is rectangle with width 160, height 60, border 0 weight",
+            "resize Sq size to Target in 0 seconds",
+            "resize Rect size to Target in 0 seconds",
+          ].join("\n"),
+        );
+        assertNear(getNode(snap, "Sq").size.width, 60);
+        assertNear(getNode(snap, "Sq").size.height, 60);
+        assertNear(getNode(snap, "Rect").size.width, 160);
+        assertNear(getNode(snap, "Rect").size.height, 60);
+      });
+
+      it("[TC-04.5-10] [RuntimeError] halts `resize ... size ... to {Target}` when `{Target}` is hidden (`none position`), an empty `group`, or has `0` pixel span on the matched axis", () => {
+        const hidden = runAll("shape A is square\nshape B is square with none position\nresize A size to B");
+        assert.equal(hidden.state, "error");
+
+        const zeroSpan = runAll(
+          "shape A is square\npath Flat is line from (0, 0) to (100, 0) with border 0 weight\nresize A size height to Flat",
+        );
+        assert.equal(zeroSpan.state, "error");
+      });
+
+      it("[TC-04.5-11] [Valid] `recolor {Source} {channel} to {Target}` smoothly transitions `{Source}`'s `background`, `border`, or `text` color to `{Target}`'s active color on that channel", () => {
+        const snap = runAll(
+          [
+            'shape A is square with background "#000000" color',
+            'shape B is square with background "#22c55e" color',
+            "recolor A background to B in 200 milliseconds",
+          ].join("\n"),
+        );
+        assert.equal(getNode(snap, "A").backgroundColor, "#22c55e");
+      });
 
       it("[TC-04.5-12] [RuntimeError] halts `recolor {Source} {channel} to {Target}` with an explicit runtime error when `{Target}` currently has `none` on `{channel}`", () => {
         const err = runAll("shape A is square\nshape B is square with none border\nrecolor A border to B");

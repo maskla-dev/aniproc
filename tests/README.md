@@ -1,10 +1,10 @@
 # `aniproc-core` Test Suite Specification & Reconciled Suites (`v0.1.0`)
 
-> **Reconciled Suite Status (`v0.1.0`):**
-> This directory unifies the **461 deterministic `[TC-<Chapter>.<Section>-<NN>]` chapter specification cases** across Chapters 1–11 of the [`aniproc` Language Specification](../docs/Home.md) with classified **unit**, **integration**, and **regression** suites:
-> - **Implemented `[TC-*]` cases + `it.todo` templates:** Verified tests covering core lexical, parser, geometry, type-conversion, animation, control-flow, collection/activity, hierarchy/group, path, execution-model, keyword/grammar, and DFA state-machine contracts are implemented in place inside `tests/01-*.test.ts` through `tests/11-*.test.ts`, while remaining cases stay marked as `it.todo(...)` templates for upcoming fixture authoring.
-> - **Classified supplementary suites:** Direct module-API unit tests (`tests/unit/`), end-to-end documentation conformance examples (`tests/integration/`), and frame-step / group-scaling regressions (`tests/regression/`) are organized alongside the chapter templates.
-> - **Fixtures directory:** [`tests/fixtures/`](./fixtures/) currently holds `.gitkeep` ready for `.aniproc` fixture authoring.
+> **Implemented Suite Status (`v0.1.0`):**
+> This directory unifies all **461 implemented deterministic `[TC-<Chapter>.<Section>-<NN>]` chapter specification tests** across Chapters 1–11 of the [`aniproc` Language Specification](../docs/Home.md) with **37 classified unit, integration, and regression tests** (`498` total passing tests, `0` remaining `it.todo` templates):
+> - **Complete Chapter Suites (`tests/01-*.test.ts` – `tests/11-*.test.ts`):** Every `[TC-*]` specification rule across lexical structure, types/values, shapes/properties, animations, control flow, collections/activities, hierarchy/grouping, points/paths, execution model, keywords/grammar, and DFA state machines is implemented and verified against `dist/`.
+> - **Classified supplementary suites:** Direct module-API unit tests (`tests/unit/`), end-to-end documentation conformance examples (`tests/integration/`), and frame-step / group-scaling regressions (`tests/regression/`) are organized alongside the chapter suites.
+> - **Fixtures directory:** [`tests/fixtures/`](./fixtures/) holds `.gitkeep` for optional standalone `.aniproc` fixture files.
 
 ---
 

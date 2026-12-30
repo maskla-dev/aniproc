@@ -69,7 +69,15 @@ describe("Section 7: Visual Hierarchy & Shape Grouping (docs/07-Hierarchy-and-Gr
         assert.ok(zA < zC && zC < zB);
       });
 
-      it.todo("[TC-07.1-03] [Valid] `{A} goes front from {B}` inserts `{A}` immediately in front of `{B}` without disturbing unrelated elements");
+      it("[TC-07.1-03] [Valid] `{A} goes front from {B}` inserts `{A}` immediately in front of `{B}` without disturbing unrelated elements", () => {
+        const snap = runAll(
+          ["shape A is square", "shape B is circle", "shape C is oval", "A goes front from B"].join("\n"),
+        );
+        const zA = getNode(snap, "A").zIndex ?? -1;
+        const zB = getNode(snap, "B").zIndex ?? -1;
+        const zC = getNode(snap, "C").zIndex ?? -1;
+        assert.ok(zB < zA && zA < zC);
+      });
 
       it("[TC-07.1-04] [Valid] `{A} goes back` sends `{A}` to the very back of its current layer scope, and `{A} goes front` brings `{A}` to the very front", () => {
         const snap = runAll(
@@ -106,7 +114,20 @@ describe("Section 7: Visual Hierarchy & Shape Grouping (docs/07-Hierarchy-and-Gr
         assert.ok((getNode(end, "Planet").zIndex ?? 0) < (getNode(end, "Sun").zIndex ?? 0));
       });
 
-      it.todo("[TC-07.1-06] [Valid] applies `front`, `back`, `front from {Ref}`, and `back from {Ref}` inside `with` and `have` property assignments");
+      it("[TC-07.1-06] [Valid] applies `front`, `back`, `front from {Ref}`, and `back from {Ref}` inside `with` and `have` property assignments", () => {
+        const snap = runAll(
+          [
+            "shape A is square",
+            "shape B is circle",
+            "shape C is oval with back from A",
+            "A have front",
+          ].join("\n"),
+        );
+        const zA = getNode(snap, "A").zIndex ?? -1;
+        const zB = getNode(snap, "B").zIndex ?? -1;
+        const zC = getNode(snap, "C").zIndex ?? -1;
+        assert.ok(zC < zB && zB < zA);
+      });
 
       it("[TC-07.1-07] [Valid] evaluates `when {A} is back from {B} then`, `is front from`, `is not back from`, and `is not front from` inside `when` / `while`", () => {
         const snap = runAll(
@@ -121,13 +142,32 @@ describe("Section 7: Visual Hierarchy & Shape Grouping (docs/07-Hierarchy-and-Gr
         assert.equal(snap.variables?.Ok, "yes");
       });
 
-      it.todo("[TC-07.1-08] [Boundary] handles self-referential `{A} goes front from {A}` (no-op or explicit runtime diagnostic) deterministically without corrupting layer order");
+      it("[TC-07.1-08] [Boundary] handles self-referential `{A} goes front from {A}` (no-op or explicit runtime diagnostic) deterministically without corrupting layer order", () => {
+        const snap = runAll(["shape A is square", "shape B is circle", "A goes front from A"].join("\n"));
+        assert.ok(snap.state === "completed" || snap.state === "error");
+        if (snap.state === "completed") {
+          assert.ok((getNode(snap, "A").zIndex ?? -1) < (getNode(snap, "B").zIndex ?? -1));
+        }
+      });
     });
   });
 
   describe("§7.2 Shape Grouping (`group`)", () => {
     describe("Rules 7.2.1–7.2.2: `group ... of`, `add`/`remove`, empty-group non-display (`size = 0`), single-parent rule, and nested groups", () => {
-      it.todo("[TC-07.2-01] [Valid] binds shapes and nested `group`s into `group {GroupId} of [{Member1}, ...]` keeping relative member spacing intact");
+      it("[TC-07.2-01] [Valid] binds shapes and nested `group`s into `group {GroupId} of [{Member1}, ...]` keeping relative member spacing intact", () => {
+        const snap = runAll(
+          [
+            "shape W1 is circle with position at (100, 100)",
+            "shape W2 is circle with position at (180, 100)",
+            "group Wheels of W1, W2",
+            "shape Cabin is square with position at (140, 60)",
+            "group Car of Cabin, Wheels",
+          ].join("\n"),
+        );
+        assert.deepEqual(getNode(snap, "W1").position, { horizontal: 100, vertical: 100 });
+        assert.deepEqual(getNode(snap, "W2").position, { horizontal: 180, vertical: 100 });
+        assert.deepEqual(getNode(snap, "Cabin").position, { horizontal: 140, vertical: 60 });
+      });
 
       it("[TC-07.2-02] [Valid] `add {Member} to {GroupId}` joins `{Member}` at its current canvas position at the front of `{GroupId}`'s internal draw order and recomputes `size`", () => {
         const snap = runAll(
@@ -199,14 +239,77 @@ describe("Section 7: Visual Hierarchy & Shape Grouping (docs/07-Hierarchy-and-Gr
         assert.equal(cycle.error?.code, "E_RUN_GROUP_MEMBERSHIP");
       });
 
-      it.todo("[TC-07.2-07] [Valid] supports nested groups (`group Wheels of W1, W2` inside `group Car of Cabin, Wheels`) propagating transforms recursively");
-      it.todo("[TC-07.2-08] [RuntimeError] rejects non-visual scalar/collection members (`number`, `string`, `set`) in `group ... of` or `add ... to {Group}` and rejects any implicit `group` type conversion");
+      it("[TC-07.2-07] [Valid] supports nested groups (`group Wheels of W1, W2` inside `group Car of Cabin, Wheels`) propagating transforms recursively", () => {
+        const snap = runAll(
+          [
+            "shape W1 is circle with position at (100, 100)",
+            "shape W2 is circle with position at (180, 100)",
+            "group Wheels of W1, W2",
+            "shape Cabin is square with position at (140, 60)",
+            "group Car of Cabin, Wheels",
+            "move Car 50 right and 20 down in 0 seconds",
+          ].join("\n"),
+        );
+        assert.deepEqual(getNode(snap, "W1").position, { horizontal: 150, vertical: 120 });
+        assert.deepEqual(getNode(snap, "W2").position, { horizontal: 230, vertical: 120 });
+        assert.deepEqual(getNode(snap, "Cabin").position, { horizontal: 190, vertical: 80 });
+      });
+
+      it("[TC-07.2-08] [RuntimeError] rejects non-visual scalar/collection members (`number`, `string`, `set`) in `group ... of` or `add ... to {Group}` and rejects any implicit `group` type conversion", () => {
+        const scalarMember = runAll("number N is 10\ngroup G of N");
+        assert.equal(scalarMember.state, "error");
+
+        const castGroup = runAll("shape A is square\ngroup G of A\nnumber X is operation of $G + 1");
+        assert.equal(castGroup.state, "error");
+        assert.equal(castGroup.error?.code, "E_RUN_TYPE_CONVERSION");
+      });
     });
 
     describe("Rules 7.2.3–7.2.4: No-jump initial group `position`, combined wrapping-box `size`, and container-only styling (no inheritance)", () => {
-      it.todo("[TC-07.2-09] [Valid] sets a newly declared `group`'s initial `position` to its combined wrapping-box `anchor` (default `center`) so member shapes do not jump on creation");
-      it.todo("[TC-07.2-10] [Valid] computes read-only `size width` and `size height` across the outermost rendered pixels of the container box and all visible members");
-      it.todo("[TC-07.2-11] [Valid] translates all members together preserving relative offsets on `{Group} have position at ...` (including `current`), and hides container + all members on `{Group} have none position`");
+      it("[TC-07.2-09] [Valid] sets a newly declared `group`'s initial `position` to its combined wrapping-box `anchor` (default `center`) so member shapes do not jump on creation", () => {
+        const snap = runAll(
+          [
+            "shape A is square with length 40, border 0 weight, position at (100, 100)",
+            "shape B is square with length 40, border 0 weight, position at (200, 100)",
+            "group G of A, B",
+          ].join("\n"),
+        );
+        assert.deepEqual(getNode(snap, "G").position, { horizontal: 150, vertical: 100 });
+        assert.deepEqual(getNode(snap, "A").position, { horizontal: 100, vertical: 100 });
+        assert.deepEqual(getNode(snap, "B").position, { horizontal: 200, vertical: 100 });
+      });
+
+      it("[TC-07.2-10] [Valid] computes read-only `size width` and `size height` across the outermost rendered pixels of the container box and all visible members", () => {
+        const snap = runAll(
+          [
+            "shape A is square with length 40, border 0 weight, position at (100, 100)",
+            "shape B is square with length 40, border 0 weight, position at (200, 140)",
+            'group G of A, B with border "#94a3b8" color and 4 weight',
+          ].join("\n"),
+        );
+        // Members span x:[80..220] (140), y:[80..160] (80); +4 border weight -> 144 x 84
+        assertNear(getNode(snap, "G").size.width, 144);
+        assertNear(getNode(snap, "G").size.height, 84);
+      });
+
+      it("[TC-07.2-11] [Valid] translates all members together preserving relative offsets on `{Group} have position at ...` (including `current`), and hides container + all members on `{Group} have none position`", () => {
+        const moved = runAll(
+          [
+            "shape A is square with length 40, border 0 weight, position at (100, 100)",
+            "shape B is square with length 40, border 0 weight, position at (200, 100)",
+            "group G of A, B",
+            "G have position at (current, 200)",
+          ].join("\n"),
+        );
+        assert.deepEqual(getNode(moved, "A").position, { horizontal: 100, vertical: 200 });
+        assert.deepEqual(getNode(moved, "B").position, { horizontal: 200, vertical: 200 });
+
+        const hidden = runAll(
+          ["shape A is square", "group G of A", "G have none position"].join("\n"),
+        );
+        assert.equal(getNode(hidden, "G").visible, false);
+        assert.equal(getNode(hidden, "A").visible, false);
+      });
 
       it("[TC-07.2-12] [Valid] initializes new `group` container with `none border` (`weight 0`) and `none background`, and applies group `border`, `background`, `text`, `contains`, and `recolor` strictly to the outer container box without overriding member styles", () => {
         const bare = runAll('shape A is square with background "#ff0000" color\ngroup G of A');
@@ -229,7 +332,19 @@ describe("Section 7: Visual Hierarchy & Shape Grouping (docs/07-Hierarchy-and-Gr
     });
 
     describe("Rules 7.2.5–7.2.6: Rigid group `move`/`rotate`/`resize` around `anchor` (or `pivot at`), concurrent member `async` motion, and atomic layer slots", () => {
-      it.todo("[TC-07.2-13] [Valid] `move {Group}` translates container and all members in lockstep (including `move ... to` and `move ... along`)");
+      it("[TC-07.2-13] [Valid] `move {Group}` translates container and all members in lockstep (including `move ... to` and `move ... along`)", () => {
+        const snap = runAll(
+          [
+            "shape A is square with length 40, border 0 weight, position at (100, 100)",
+            "shape B is square with length 40, border 0 weight, position at (200, 100)",
+            "group G of A, B",
+            "move G to (300, 200) in 0 seconds",
+          ].join("\n"),
+        );
+        assertNear(getNode(snap, "G").position?.horizontal ?? 0, 300);
+        assertNear(getNode(snap, "A").position?.horizontal ?? 0, 250);
+        assertNear(getNode(snap, "B").position?.horizontal ?? 0, 350);
+      });
 
       it("[TC-07.2-14] [Valid] `rotate {Group}` rotates the entire arrangement rigidly around the group's `anchor`, updating member canvas positions, member orientations, and wrapping-box `size`", () => {
         const snap = runAll(
@@ -264,8 +379,38 @@ describe("Section 7: Visual Hierarchy & Shape Grouping (docs/07-Hierarchy-and-Gr
         assertNear(getNode(snap, "Car").size.width, 240);
       });
 
-      it.todo("[TC-07.2-16] [Valid] composes `async` group motion (`async move Car 180 right`) cleanly with simultaneous `async` member motion (`async rotate WheelLeft 360deg right`)");
-      it.todo("[TC-07.2-17] [Valid] treats a `group` as one atomic layer slot in the viewport (`Car goes back from Tree` moves container + all members without outside interleaving) while stacking members internally in declaration/`add` order");
+      it("[TC-07.2-16] [Valid] composes `async` group motion (`async move Car 180 right`) cleanly with simultaneous `async` member motion (`async rotate WheelLeft 360deg right`)", () => {
+        const snap = runAll(
+          [
+            "shape Cabin is square with position at (100, 100)",
+            "shape WheelLeft is circle with position at (100, 140)",
+            "group Car of Cabin, WheelLeft",
+            "async move Car 180 right in 1 seconds",
+            "async rotate WheelLeft 360deg right in 1 seconds",
+            "wait async",
+          ].join("\n"),
+        );
+        assertNear(getNode(snap, "Cabin").position?.horizontal ?? 0, 280);
+        assertNear(getNode(snap, "WheelLeft").position?.horizontal ?? 0, 280);
+        assertNear(getNode(snap, "WheelLeft").orientationDeg, 360);
+      });
+
+      it("[TC-07.2-17] [Valid] treats a `group` as one atomic layer slot in the viewport (`Car goes back from Tree` moves container + all members without outside interleaving) while stacking members internally in declaration/`add` order", () => {
+        const snap = runAll(
+          [
+            "shape Tree is square",
+            "shape Cabin is square",
+            "shape Wheel is circle",
+            "group Car of Cabin, Wheel",
+            "Car goes back from Tree",
+          ].join("\n"),
+        );
+        const zTree = getNode(snap, "Tree").zIndex ?? -1;
+        const zCar = getNode(snap, "Car").zIndex ?? -1;
+        const zCabin = getNode(snap, "Cabin").zIndex ?? -1;
+        const zWheel = getNode(snap, "Wheel").zIndex ?? -1;
+        assert.ok(zCar < zTree && zCabin < zTree && zWheel < zTree && zCabin < zWheel);
+      });
 
       it("[TC-07.2-18] [Valid] reorders two sibling members inside the same group locally via `goes` (`Cabin goes front from WheelLeft`) without detaching them from the group", () => {
         const snap = runAll(

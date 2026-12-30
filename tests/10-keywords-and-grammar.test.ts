@@ -126,8 +126,55 @@ describe("Section 10: Keywords & Grammar Reference (docs/10-Keywords-and-Grammar
         }
       });
 
-      it.todo("[TC-10.1-02] [Valid] disambiguates multi-role connector `is` across variable declaration, variable mutation, shape declaration, `path ... is line`, `item ... is`, and `when`/`while` equality");
-      it.todo("[TC-10.1-03] [Valid] disambiguates multi-role connectors `in` (`in {duration}` vs. `while {Item} in {Set}`), `with` (inline props, animation modifiers, `concatenate ... with`, `activity`/`do ... with`), `from` (property reads, `random from`, `remove ... from`, `get ... from`, `line from`, `front/back from`, `along ... from`), `to` (`move/rotate/resize/recolor to`, `random ... to`, `add ... to`, `line/curve to`, `along ... to`), `of` (`operation/helper of`, `set ... of`, `group ... of`), and `at` (`position at`, `pivot at`, `start at`)");
+      it("[TC-10.1-02] [Valid] disambiguates multi-role connector `is` across variable declaration, variable mutation, shape declaration, `path ... is line`, `item ... is`, and `when`/`while` equality", () => {
+        const res = parse(
+          [
+            "number N is 1",
+            "N is 2",
+            "shape S is square",
+            "path P is line from (0, 0) to (10, 0)",
+            "set Deck of S",
+            "item 1 from Deck is S",
+            "when N is 2 then",
+            "\twait",
+            "while N is 2",
+            "\tN is 3",
+          ].join("\n"),
+        );
+        assert.deepEqual(res.diagnostics, []);
+        assert.equal(res.ast?.statements.length, 8);
+      });
+
+      it("[TC-10.1-03] [Valid] disambiguates multi-role connectors `in` (`in {duration}` vs. `while {Item} in {Set}`), `with` (inline props, animation modifiers, `concatenate ... with`, `activity`/`do ... with`), `from` (property reads, `random from`, `remove ... from`, `get ... from`, `line from`, `front/back from`, `along ... from`), `to` (`move/rotate/resize/recolor to`, `random ... to`, `add ... to`, `line/curve to`, `along ... to`), `of` (`operation/helper of`, `set ... of`, `group ... of`), and `at` (`position at`, `pivot at`, `start at`)", () => {
+        const res = parse(
+          [
+            "number R is random from 1 to 10",
+            "number C is operation of R + 1",
+            'string J is concatenate "A", "B" with "-"',
+            "shape A is square with position at (10, 20)",
+            "shape B is circle",
+            "set S of A",
+            "add B to S",
+            "remove A from S",
+            "shape Pick is get 1 item from S",
+            "group G of B",
+            "path P is line from (0, 0) to (100, 0)",
+            "path Q",
+            "\tstart at (0, 0)",
+            "\tline to (50, 0)",
+            "activity Act with Target",
+            "\tmove $Target 10 right in 1 seconds with ease",
+            "do Act with B",
+            "move B along P from 0 percent to 100 percent in 1 seconds",
+            "resize B size 2 with pivot at up left",
+            "B goes front from A",
+            "while Item in S",
+            "\twhen position horizontal from $Item is 0 then",
+            "\t\twait",
+          ].join("\n"),
+        );
+        assert.deepEqual(res.diagnostics, []);
+      });
     });
   });
 
@@ -191,7 +238,15 @@ describe("Section 10: Keywords & Grammar Reference (docs/10-Keywords-and-Grammar
         assert.equal(CORE_KEYWORDS.size, 81);
       });
 
-      it.todo("[TC-10.2-07] [SyntaxError] rejects every one of the 81 lowercase reserved keywords when placed in a custom `{Identifier}` slot, while accepting its initial-uppercase counterpart (`Activity`, `Add`, ..., `With`) as a valid `IDENT`");
+      it("[TC-10.2-07] [SyntaxError] rejects every one of the 81 lowercase reserved keywords when placed in a custom `{Identifier}` slot, while accepting its initial-uppercase counterpart (`Activity`, `Add`, ..., `With`) as a valid `IDENT`", () => {
+        for (const kw of CORE_KEYWORDS) {
+          assert.equal(parse(`number ${kw} is 1`).ast, null, `Expected rejection for reserved name: ${kw}`);
+          const upper = kw[0]!.toUpperCase() + kw.slice(1);
+          const tok = tokenizeWithDiagnostics(upper);
+          assert.deepEqual(tok.diagnostics, []);
+          assert.equal(tok.tokens[0]?.type, "IDENT");
+        }
+      });
 
       it("[TC-10.2-08] [SyntaxError] confirms retired keywords `top` and `bottom` are absent from the 81-keyword set and rejected everywhere with an `up` / `down` fixTip", () => {
         for (const retired of ["top", "bottom"]) {
@@ -277,7 +332,23 @@ describe("Section 10: Keywords & Grammar Reference (docs/10-Keywords-and-Grammar
         assert.equal(CONTEXTUAL_WORDS.size, 41);
       });
 
-      it.todo("[TC-10.3-04] [Valid] allows capitalized counterparts (`Anchor`, `Size`, `Length`, `Linear`, `Bold`, `Dashed`, `Sin`, `Min`, `Max`) as user-defined identifiers in every expression context");
+      it("[TC-10.3-04] [Valid] allows capitalized counterparts (`Anchor`, `Size`, `Length`, `Linear`, `Bold`, `Dashed`, `Sin`, `Min`, `Max`) as user-defined identifiers in every expression context", () => {
+        const res = parse(
+          [
+            "number Anchor is 1",
+            "number Size is 2",
+            "number Length is 3",
+            "number Linear is 4",
+            "number Bold is 5",
+            "number Dashed is 6",
+            "number Sin is 7",
+            "number Min is 8",
+            "number Max is 9",
+            "number Total is operation of Anchor + Size + Length + Linear + Bold + Dashed + Sin + Min + Max",
+          ].join("\n"),
+        );
+        assert.deepEqual(res.diagnostics, []);
+      });
 
       it("[TC-10.3-05] [SyntaxError] rejects unknown lowercase words outside the §10.2 core + §10.3 contextual vocabulary (`foobar`, `circle2`, `ease-both`)", () => {
         for (const bad of ["foobar", "circle2", "ease-both"]) {

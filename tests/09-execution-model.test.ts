@@ -51,16 +51,75 @@ function assertNear(actual: number, expected: number, eps = 1e-4): void {
 describe("Section 9: Execution Model, Canvas, Playback & Error Handling (docs/09-Execution-Model.md)", () => {
   describe("§9.1 The Sequential Rule (Default)", () => {
     describe("Rule 9.1.1: Instant instructions complete in `0ms`; timed instructions run to completion before the next line begins", () => {
-      it.todo("[TC-09.1-01] [Valid] executes instant declarations and mutations (`shape`, `group`, `point`, `path`, `number`, `string`, `set`, `have`, `contains`, `goes`, `add`, `remove`) in `0ms` in source order");
-      it.todo("[TC-09.1-02] [Valid] blocks subsequent lines for the full duration of sequential `move` (`2s`) followed by `rotate` (`1s`) so total elapsed completion time is `3000ms`");
+      it("[TC-09.1-01] [Valid] executes instant declarations and mutations (`shape`, `group`, `point`, `path`, `number`, `string`, `set`, `have`, `contains`, `goes`, `add`, `remove`) in `0ms` in source order", () => {
+        const snap = runAll(
+          [
+            "shape A is square",
+            "shape B is circle",
+            "group G of A",
+            "add B to G",
+            "remove B from G",
+            "point P is (10, 20)",
+            "path R is line from (0, 0) to (10, 0)",
+            "number N is 1",
+            'string T is "ok"',
+            "set S of A",
+            'A have background "#ff0000" color',
+            "A contains $T",
+            "B goes back",
+          ].join("\n"),
+        );
+        assert.equal(snap.state, "completed");
+        assert.equal(snap.elapsedMs, 0);
+      });
+
+      it("[TC-09.1-02] [Valid] blocks subsequent lines for the full duration of sequential `move` (`2s`) followed by `rotate` (`1s`) so total elapsed completion time is `3000ms`", () => {
+        const engine = makeEngine(
+          ["shape A is square", "move A 100 right in 2 seconds", "rotate A 90deg right in 1 seconds"].join("\n"),
+        );
+        engine.play();
+        assert.equal(engine.tick(2000).state, "playing");
+        const end = engine.tick(1000);
+        assert.equal(end.state, "completed");
+        assert.equal(end.elapsedMs, 3000);
+      });
     });
   });
 
   describe("§9.2 Non-Blocking Animations (`async`)", () => {
     describe("Rule 9.2.1: `async {move | resize | rotate | recolor | draw | erase}` starts/enqueues without blocking the program counter", () => {
-      it.todo("[TC-09.2-01] [Valid] advances immediately to the next instruction after scheduling `async move`, `async resize`, `async rotate`, `async recolor`, `async draw`, or `async erase`");
-      it.todo("[TC-09.2-02] [Boundary] keeps the engine in `\"playing\"` state after reaching EOF until all still-running `async` animations finish, transitioning to `\"completed\"` at the final queue completion tick");
-      it.todo("[TC-09.2-03] [SyntaxError] rejects `async` prefix on non-animation instructions (`async have`, `async wait`, `async do`, `async shape`, `async when`)");
+      it("[TC-09.2-01] [Valid] advances immediately to the next instruction after scheduling `async move`, `async resize`, `async rotate`, `async recolor`, `async draw`, or `async erase`", () => {
+        const engine = makeEngine(
+          [
+            "shape Box is square",
+            "async move Box 100 right in 1 seconds",
+            'Box contains "Immediate"',
+          ].join("\n"),
+        );
+        engine.play();
+        const s0 = engine.tick(0);
+        assert.equal(getNode(s0, "Box").text, "Immediate");
+        assert.equal(s0.state, "playing");
+      });
+
+      it("[TC-09.2-02] [Boundary] keeps the engine in `\"playing\"` state after reaching EOF until all still-running `async` animations finish, transitioning to `\"completed\"` at the final queue completion tick", () => {
+        const engine = makeEngine("shape Box is square\nasync move Box 100 right in 1 seconds");
+        engine.play();
+        assert.equal(engine.tick(500).state, "playing");
+        assert.equal(engine.tick(500).state, "completed");
+      });
+
+      it("[TC-09.2-03] [SyntaxError] rejects `async` prefix on non-animation instructions (`async have`, `async wait`, `async do`, `async shape`, `async when`)", () => {
+        for (const src of [
+          'async Box have background "#fff" color',
+          "async wait 1 seconds",
+          "async do Act",
+          "async shape Box is square",
+          "async when X is 1 then\n\twait",
+        ]) {
+          assert.equal(parse(src).ast, null, `Expected rejection for: ${src}`);
+        }
+      });
     });
   });
 
@@ -104,13 +163,123 @@ describe("Section 9: Execution Model, Canvas, Playback & Error Handling (docs/09
         assert.equal(getNode(end, "Box").textColor, "#0000ff");
       });
 
-      it.todo("[TC-09.3-03] [Valid] runs `async draw` (`stroke reveal`) and `async move` (`position`) on the same `path` simultaneously in parallel");
-      it.todo("[TC-09.3-04] [Valid] runs `async move` on two different shapes (`CardA` and `CardB`) simultaneously in parallel");
-      it.todo("[TC-09.3-05] [Valid] stacks `async resize ... length` followed by `async resize ... size` sequentially in the shared `dimensions` FIFO queue");
-      it.todo("[TC-09.3-06] [Valid] locks both `position` and `orientation` on `async move ... along ... with facing`, queuing a subsequent `async rotate` until `facing` travel finishes");
-      it.todo("[TC-09.3-07] [Valid] locks both `dimensions` and `position` on `async resize ... with pivot at {pivot}` when `{pivot}` differs from `anchor`, queuing against `move`");
-      it.todo("[TC-09.3-08] [Valid] stacks `async draw` followed by `async erase` sequentially in the `path`'s `stroke reveal` FIFO queue");
-      it.todo("[TC-09.3-09] [Valid] stacks `async move` followed by `async move` sequentially in `position`, and makes a subsequent blocking `move` wait for queued `async move`s and hold the PC until finished");
+      it("[TC-09.3-03] [Valid] runs `async draw` (`stroke reveal`) and `async move` (`position`) on the same `path` simultaneously in parallel", () => {
+        const engine = makeEngine(
+          [
+            "path P is line from (0, 0) to (100, 0) with none draw",
+            "async draw P in 1 seconds",
+            "async move P 100 right in 1 seconds",
+            "wait async",
+          ].join("\n"),
+        );
+        engine.play();
+        const mid = engine.tick(500);
+        assertNear(getNode(mid, "P").pathData?.strokeRevealPercent ?? 0, 50);
+        assertNear(getNode(mid, "P").position?.horizontal ?? 0, 50);
+        assert.equal(engine.tick(500).state, "completed");
+      });
+
+      it("[TC-09.3-04] [Valid] runs `async move` on two different shapes (`CardA` and `CardB`) simultaneously in parallel", () => {
+        const engine = makeEngine(
+          [
+            "shape CardA is square with position at (100, 100)",
+            "shape CardB is square with position at (100, 200)",
+            "async move CardA 100 right in 1 seconds",
+            "async move CardB 100 right in 1 seconds",
+            "wait async",
+          ].join("\n"),
+        );
+        engine.play();
+        const mid = engine.tick(500);
+        assertNear(getNode(mid, "CardA").position?.horizontal ?? 0, 150);
+        assertNear(getNode(mid, "CardB").position?.horizontal ?? 0, 150);
+      });
+
+      it("[TC-09.3-05] [Valid] stacks `async resize ... length` followed by `async resize ... size` sequentially in the shared `dimensions` FIFO queue", () => {
+        const engine = makeEngine(
+          [
+            "shape Box is square with length 50, border 0 weight",
+            "async resize Box length 2 in 1 seconds",
+            "async resize Box size 2 in 1 seconds",
+            "wait async",
+          ].join("\n"),
+        );
+        engine.play();
+        const at1s = engine.tick(1000);
+        assertNear(getNode(at1s, "Box").size.width, 100);
+        assert.equal(at1s.state, "playing");
+        const at2s = engine.tick(1000);
+        assert.equal(at2s.state, "completed");
+        assertNear(getNode(at2s, "Box").size.width, 200);
+      });
+
+      it("[TC-09.3-06] [Valid] locks both `position` and `orientation` on `async move ... along ... with facing`, queuing a subsequent `async rotate` until `facing` travel finishes", () => {
+        const engine = makeEngine(
+          [
+            "path Line is line from (0, 0) to (100, 0)",
+            "shape Orb is circle",
+            "async move Orb along Line in 1 seconds with facing",
+            "async rotate Orb 90deg right in 1 seconds",
+            "wait async",
+          ].join("\n"),
+        );
+        engine.play();
+        const at1s = engine.tick(1000);
+        assertNear(getNode(at1s, "Orb").orientationDeg, 0);
+        const at2s = engine.tick(1000);
+        assert.equal(at2s.state, "completed");
+        assertNear(getNode(at2s, "Orb").orientationDeg, 90);
+      });
+
+      it("[TC-09.3-07] [Valid] locks both `dimensions` and `position` on `async resize ... with pivot at {pivot}` when `{pivot}` differs from `anchor`, queuing against `move`", () => {
+        const engine = makeEngine(
+          [
+            "shape Box is square with length 80, border 0 weight, position at (100, 100)",
+            "async resize Box size 2 in 1 seconds with pivot at up left",
+            "async move Box 100 right in 1 seconds",
+            "wait async",
+          ].join("\n"),
+        );
+        engine.play();
+        const at1s = engine.tick(1000);
+        assert.equal(at1s.state, "playing");
+        const at2s = engine.tick(1000);
+        assert.equal(at2s.state, "completed");
+        assert.equal(at2s.elapsedMs, 2000);
+      });
+
+      it("[TC-09.3-08] [Valid] stacks `async draw` followed by `async erase` sequentially in the `path`'s `stroke reveal` FIFO queue", () => {
+        const engine = makeEngine(
+          [
+            "path P is line from (0, 0) to (100, 0) with none draw",
+            "async draw P in 500 milliseconds",
+            "async erase P in 500 milliseconds",
+            "wait async",
+          ].join("\n"),
+        );
+        engine.play();
+        assertNear(getNode(engine.tick(500), "P").pathData?.strokeRevealPercent ?? 0, 100);
+        const end = engine.tick(500);
+        assert.equal(end.state, "completed");
+        assertNear(getNode(end, "P").pathData?.strokeRevealPercent ?? 0, 0);
+      });
+
+      it("[TC-09.3-09] [Valid] stacks `async move` followed by `async move` sequentially in `position`, and makes a subsequent blocking `move` wait for queued `async move`s and hold the PC until finished", () => {
+        const engine = makeEngine(
+          [
+            "shape Box is square with position at (100, 100)",
+            "async move Box 50 right in 500 milliseconds",
+            "move Box 50 right in 500 milliseconds",
+            'Box contains "Done"',
+          ].join("\n"),
+        );
+        engine.play();
+        assert.equal(getNode(engine.tick(750), "Box").text, null);
+        const end = engine.tick(250);
+        assert.equal(end.state, "completed");
+        assert.equal(getNode(end, "Box").text, "Done");
+        assertNear(getNode(end, "Box").position?.horizontal ?? 0, 200);
+      });
 
       it("[TC-09.3-10] [Boundary] executes `in 0 seconds` transitions in strict FIFO queue order behind already-queued `async` animations on the same channel rather than jumping ahead", () => {
         const engine = makeEngine(
@@ -132,7 +301,20 @@ describe("Section 9: Execution Model, Canvas, Playback & Error Handling (docs/09
 
   describe("§9.4 Pauses & Synchronization (`wait`)", () => {
     describe("Rules 9.4.1–9.4.2: `wait {duration} {unit}`, bare `wait` (`300ms`), `wait async`, and negative/zero-time boundaries", () => {
-      it.todo("[TC-09.4-01] [Valid] `wait {duration} {unit}` pauses statement progression for `{duration}` while active `async` animations continue advancing");
+      it("[TC-09.4-01] [Valid] `wait {duration} {unit}` pauses statement progression for `{duration}` while active `async` animations continue advancing", () => {
+        const engine = makeEngine(
+          [
+            "shape Box is square with position at (100, 100)",
+            "async move Box 100 right in 1 seconds",
+            "wait 500 milliseconds",
+            'Box contains "Halfway"',
+          ].join("\n"),
+        );
+        engine.play();
+        const at500 = engine.tick(500);
+        assertNear(getNode(at500, "Box").position?.horizontal ?? 0, 150);
+        assert.equal(getNode(at500, "Box").text, "Halfway");
+      });
 
       it("[TC-09.4-02] [Valid] bare `wait` pauses statement progression for the default `0.3 seconds` (`300 milliseconds`)", () => {
         const engine = makeEngine(["shape Box is square with position at (100, 100)", "wait", 'Box contains "Go"'].join("\n"));
@@ -161,7 +343,16 @@ describe("Section 9: Execution Model, Canvas, Playback & Error Handling (docs/09
         assert.equal(getNode(done, "CardA").text, "Done!");
       });
 
-      it.todo("[TC-09.4-04] [Boundary] completes `wait 0 seconds` in `0ms` without resetting the `10,000` consecutive zero-time `while` loop counter");
+      it("[TC-09.4-04] [Boundary] completes `wait 0 seconds` in `0ms` without resetting the `10,000` consecutive zero-time `while` loop counter", () => {
+        const snap = runAll(
+          ["number N is 0", "while N is greater or equals than 0", "\tN is operation of N + 1", "\twait 0 seconds"].join(
+            "\n",
+          ),
+          { maxZeroTimeLoopIterations: 5 },
+        );
+        assert.equal(snap.state, "error");
+        assert.equal(snap.error?.code, "E_RUN_ZERO_TIME_LOOP");
+      });
 
       it("[TC-09.4-05] [RuntimeError] halts playback with an explicit runtime error on negative `wait` duration (`wait -1 seconds` or negative `$Delay`)", () => {
         const err = runAll("wait -1 seconds");
@@ -180,7 +371,15 @@ describe("Section 9: Execution Model, Canvas, Playback & Error Handling (docs/09
         assert.deepEqual(snap.viewport, { width: 640, height: 360 });
       });
 
-      it.todo("[TC-09.5-02] [Valid] preserves exact un-clamped coordinates when elements move past `< 0` or `> 640` horizontal / `> 360` vertical so they glide smoothly back into the clipped viewport frame");
+      it("[TC-09.5-02] [Valid] preserves exact un-clamped coordinates when elements move past `< 0` or `> 640` horizontal / `> 360` vertical so they glide smoothly back into the clipped viewport frame", () => {
+        const snap = runAll(
+          [
+            "shape S is square with position at (-120, 420)",
+            "move S 200 right and 100 up in 0 seconds",
+          ].join("\n"),
+        );
+        assert.deepEqual(getNode(snap, "S").position, { horizontal: 80, vertical: 320 });
+      });
     });
   });
 
@@ -255,7 +454,12 @@ describe("Section 9: Execution Model, Canvas, Playback & Error Handling (docs/09
         assert.ok(d.fixTip && d.fixTip.length > 0);
       });
 
-      it.todo("[TC-09.7-02] [SyntaxError] diagnoses capitalized built-in shape (`shape Card is Square`) with lowercase `shape Card is square` `fixTip`");
+      it("[TC-09.7-02] [SyntaxError] diagnoses capitalized built-in shape (`shape Card is Square`) with lowercase `shape Card is square` `fixTip`", () => {
+        const diags = validate("shape Card is Square");
+        assert.ok(diags.length > 0);
+        assert.equal(diags[0]?.severity, "syntax");
+        assert.ok(diags[0]?.fixTip && diags[0].fixTip.length > 0);
+      });
 
       it("[TC-09.7-03] [SyntaxError] diagnoses unquoted `#` color (`Card have border #12aabb color`) with quoted color `\"#12aabb\"` `fixTip`", () => {
         const diags = validate("Card have border #12aabb color");
@@ -272,7 +476,12 @@ describe("Section 9: Execution Model, Canvas, Playback & Error Handling (docs/09
         assert.ok((d.fixTip ?? "").toLowerCase().includes("tab"));
       });
 
-      it.todo("[TC-09.7-05] [SyntaxError] diagnoses missing `recolor` target (`recolor Card \"#ff0000\"`) with `background | border | text` `fixTip`");
+      it("[TC-09.7-05] [SyntaxError] diagnoses missing `recolor` target (`recolor Card \"#ff0000\"`) with `background | border | text` `fixTip`", () => {
+        const diags = validate('recolor Card "#ff0000"');
+        assert.ok(diags.length > 0);
+        assert.equal(diags[0]?.severity, "syntax");
+        assert.ok(diags[0]?.fixTip && diags[0].fixTip.length > 0);
+      });
 
       it("[TC-09.7-06] [SyntaxError] diagnoses contradictory same-axis compass pairs (`up down`, `left right`) and retired `top`/`bottom` with valid cross-axis pair `fixTip`", () => {
         for (const pair of ["up down", "left right"]) {
